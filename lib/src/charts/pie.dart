@@ -5,7 +5,7 @@ part of openui_charts;
 class _PiePainter extends CustomPainter {
   _PiePainter({required this.labels, required this.values, required this.variant, required this.appearance, required this.palette, this.hidden = const {}, this.hovered});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final String variant;
   final String appearance;
   final List<Color> palette;
@@ -23,7 +23,9 @@ class _PiePainter extends CustomPainter {
     for (var i = 0; i < labels.length; i++) {
       if (hidden.contains(i)) continue;
       visible.add(i);
-      total += i < values.length ? values[i] : 0;
+      // A missing value contributes nothing to the total
+      // (React #1772); its legend row reads "No data".
+      total += (i < values.length ? values[i] : null) ?? 0;
     }
     if (total <= 0 || labels.isEmpty) return;
     final center = Offset(size.width / 2, size.height / 2);
@@ -37,7 +39,7 @@ class _PiePainter extends CustomPainter {
     var angle = semi ? math.pi : 0.0;
     final gap = 2 / outerR; // ~2px arc gap between sections.
     for (final i in visible) {
-      final v = i < values.length ? values[i] : 0;
+      final v = (i < values.length ? values[i] : null) ?? 0;
       final sweep = v / total * fullSweep;
       if (sweep <= 0) continue;
       final inset = math.min(gap / 2, sweep / 2);

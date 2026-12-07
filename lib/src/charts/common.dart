@@ -4,8 +4,30 @@ const _defaultPalette = [Colors.blue, Colors.green, Colors.orange, Colors.purple
 
 Color _colorAt(List<Color> palette, int i) => palette.isEmpty ? _defaultPalette[i % _defaultPalette.length] : palette[i % palette.length];
 
-List<double> _seriesValues(ElementNode series) {
-  return ((series.props['values'] as List?) ?? const []).map((e) => (e as num?)?.toDouble() ?? 0).toList();
+/// A value as a number, or null when missing (React's `toChartNumber`,
+/// utils/chartValue.ts, #1772): null, NaN, "" and non-numeric text are
+/// missing; a literal 0 stays 0; booleans plot as 1/0; numeric strings
+/// parse. (React also plots bigints and dates as numbers; Lang values
+/// have neither.)
+double? toChartNumber(Object? value) {
+  if (value is num) return value.isFinite ? value.toDouble() : null;
+  if (value is bool) return value ? 1 : 0;
+  if (value is String) {
+    if (value.trim().isEmpty) return null;
+    final n = double.tryParse(value.trim());
+    return n == null || !n.isFinite ? null : n;
+  }
+  return null;
+}
+
+/// Tooltip/legend text for a missing value (React's
+/// `MISSING_VALUE_LABEL`).
+const String MISSING_VALUE_LABEL = 'No data';
+
+/// A series' values with missing entries kept as null, so positions
+/// still line up with the categories (React's `stackInputRows`).
+List<double?> _seriesValues(ElementNode series) {
+  return ((series.props['values'] as List?) ?? const []).map(toChartNumber).toList();
 }
 
 const _axisStyle = TextStyle(fontSize: 10, color: Colors.grey);
@@ -147,7 +169,7 @@ class _ChartLegendState extends State<ChartLegend> {
 class _StackedLegend extends StatefulWidget {
   const _StackedLegend({required this.labels, required this.values, required this.palette, this.hidden = const {}, required this.onToggle, required this.onHover});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final List<Color> palette;
   final Set<int> hidden;
   final void Function(int index) onToggle;
@@ -167,16 +189,13 @@ class _StackedLegendState extends State<_StackedLegend> {
 
   @override
   Widget build(BuildContext context) {
-    // Labels and values can disagree in length (a hand-written
-    // program or two query arrays of different lengths). The
-    // painters and hit tests guard short values, but the legend rows
-    // index values by label position, so pad here: missing shares
-    // read as 0.
-    final values = [for (var i = 0; i < widget.labels.length; i++) i < widget.values.length ? widget.values[i] : 0.0];
-    final visibleTotal = [for (var i = 0; i < values.length; i++) if (!widget.hidden.contains(i)) values[i]].fold<double>(0, (a, b) => a + b);
+    // A label past the values is missing, like a null value: its
+    // share reads "No data", not 0.0% (React #1772).
+    final values = [for (var i = 0; i < widget.labels.length; i++) i < widget.values.length ? widget.values[i] : null];
+    final visibleTotal = [for (var i = 0; i < values.length; i++) if (!widget.hidden.contains(i)) values[i] ?? 0].fold<double>(0, (a, b) => a + b);
     // Hidden rows keep their share of the original total, not the
     // visible total: re-normalizing a dimmed row misleads.
-    final originalTotal = values.fold<double>(0, (a, b) => a + b);
+    final originalTotal = values.fold<double>(0, (a, b) => a + (b ?? 0));
     final showAll = _expanded || widget.labels.length <= 6;
     final shown = showAll ? widget.labels.length : 6;
     return Column(
@@ -193,7 +212,7 @@ class _StackedLegendState extends State<_StackedLegend> {
                 opacity: widget.hidden.contains(i) ? 0.3 : 1.0,
                 child: SizedBox(
                   height: 32,
-                  child: Row(children: [Container(width: 10, height: 10, color: _colorAt(widget.palette, i)), const SizedBox(width: 8), Expanded(child: Text(widget.labels[i])), Text(_sharePct(values[i], widget.hidden.contains(i) ? originalTotal : visibleTotal))]),
+                  child: Row(children: [Container(width: 10, height: 10, color: _colorAt(widget.palette, i)), const SizedBox(width: 8), Expanded(child: Text(widget.labels[i])), values[i] == null ? const Text(MISSING_VALUE_LABEL) : Text(_sharePct(values[i]!, widget.hidden.contains(i) ? originalTotal : visibleTotal))]),
                 ),
               ),
             ),
@@ -223,6 +242,19 @@ mixin _LegendToggle<T extends StatefulWidget> on State<T> {
       }
     });
   }
+}
+
+/// React's chart empty state ("No data available", #1772/#355): the
+/// bordered chart box with the text centered, in place of the plot
+/// (and legend) when the chart has no data at all.
+Widget _chartEmptyBox({required double height, ChartColors colors = const ChartColors()}) {
+  return Container(
+    height: height,
+    margin: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.all(8),
+    decoration: BoxDecoration(border: Border.all(color: colors.border), borderRadius: BorderRadius.circular(8)),
+    child: const Center(child: Text('No data available')),
+  );
 }
 
 Widget _chartBox({required double height, required Widget chart, Widget? legend, ChartColors colors = const ChartColors()}) {

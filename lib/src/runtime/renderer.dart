@@ -57,7 +57,7 @@ abstract class RendererContext {
   Widget trendWidget(Object? trend);
   List<String> strings(Object? value);
   List<ElementNode> seriesNodes(Object? value);
-  ({List<String> labels, List<double> values}) sliceData(ElementNode node);
+  ({List<String> labels, List<double?> values}) sliceData(ElementNode node);
   List<ElementNode> datasetNodes(Object? value);
   List<Map<String, Object?>> mapList(Object? value);
   List<double> numbers(Object? value);
@@ -330,7 +330,7 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
   @override
   List<ElementNode> seriesNodes(Object? value) => _seriesNodes(value);
   @override
-  ({List<String> labels, List<double> values}) sliceData(ElementNode node) =>
+  ({List<String> labels, List<double?> values}) sliceData(ElementNode node) =>
       _sliceData(node);
   @override
   List<ElementNode> datasetNodes(Object? value) => _datasetNodes(value);
@@ -801,14 +801,16 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
   /// its category and value. This runs before _strings, which would
   /// otherwise stringify the nodes. Applies to Pie, Radial and
   /// SingleStackedBar charts alike.
-  ({List<String> labels, List<double> values}) _sliceData(ElementNode node) {
-    final values = _numbers(node.props['values']);
+  ({List<String> labels, List<double?> values}) _sliceData(ElementNode node) {
+    // A Query NULL stays null instead of becoming 0 (React #1772:
+    // `toChartNumber`); a slice with no value is missing.
+    final values = _numbersNullable(node.props['values']);
     if (values.isNotEmpty) return (labels: _strings(node.props['labels']), values: values);
     final slices = [for (final n in node.nodesOf('labels')) if (n.component == 'Slice') n];
     if (slices.isEmpty) return (labels: _strings(node.props['labels']), values: values);
     return (
       labels: [for (final s in slices) s.stringOf('category')],
-      values: [for (final s in slices) s.numOf('value')],
+      values: [for (final s in slices) toChartNumber(s.props['value'])],
     );
   }
 
@@ -830,7 +832,10 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
       } else if (item is Map && item['category'] is String && item['values'] is List) {
         out.add(ElementNode('Series', {
           'category': item['category'] as String,
-          'values': [for (final n in item['values'] as List) if (n is num) n.toDouble()],
+          // Missing values stay in place (null), so positions
+          // still line up with the categories (React #1772);
+          // _seriesValues converts them downstream.
+          'values': List.of(item['values'] as List),
         }, ''));
       }
     }
@@ -851,9 +856,13 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
         }
       } else if (item is ElementNode) {
         out.add(item);
-      } else if (item is Map && item['x'] is num && item['y'] is num) {
-        final props = <String, Object?>{'x': (item['x'] as num).toDouble(), 'y': (item['y'] as num).toDouble()};
-        if (item['z'] is num) props['z'] = (item['z'] as num).toDouble();
+      } else if (item is Map && item.containsKey('x') && item.containsKey('y')) {
+        // The keys exist but the coordinates may be missing or
+        // non-numeric: the point stays in place and
+        // computeScatterLayout leaves it out (React #1772), so
+        // onTap still reports the input index.
+        final props = <String, Object?>{'x': item['x'], 'y': item['y']};
+        if (item.containsKey('z')) props['z'] = item['z'];
         out.add(ElementNode('Point', props, ''));
       }
     }
@@ -900,6 +909,15 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
 
   List<double> _numbers(Object? v) {
     if (v is List) return v.map(_toNum).toList();
+    return const [];
+  }
+
+  /// Chart values as numbers, null where missing (React's
+  /// `toChartNumber`, #1772): a Query NULL stays null instead of
+  /// becoming 0. Only chart data goes through this; [_numbers]
+  /// keeps the old coerce-to-0 shape for sliders and other props.
+  List<double?> _numbersNullable(Object? v) {
+    if (v is List) return v.map(toChartNumber).toList();
     return const [];
   }
 
@@ -2921,7 +2939,7 @@ class _ChartWidget extends StatelessWidget {
 class _PieWidget extends StatelessWidget {
   const _PieWidget({required this.labels, required this.values, this.variant = 'pie', this.appearance = 'circular', this.palette = _palette, this.colors = const ChartColors()});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final String variant;
   final String appearance;
   final List<Color> palette;

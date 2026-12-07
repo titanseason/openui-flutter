@@ -2,10 +2,32 @@ part of openui_charts;
 
 // ---------------- Radar ----------------
 
+/// Runs of present axes, starting just after the first missing
+/// axis so no run wraps (React's `radarPresentRuns`, polarUtils.ts);
+/// null when every axis is present.
+List<List<int>>? _radarRuns(List<bool> present) {
+  final firstMissing = present.indexOf(false);
+  if (firstMissing == -1) return null;
+  final runs = <List<int>>[];
+  var run = <int>[];
+  final n = present.length;
+  for (var step = 1; step <= n; step++) {
+    final i = (firstMissing + step) % n;
+    if (present[i]) {
+      run.add(i);
+    } else if (run.isNotEmpty) {
+      runs.add(run);
+      run = [];
+    }
+  }
+  if (run.isNotEmpty) runs.add(run);
+  return runs;
+}
+
 class _RadarPainter extends CustomPainter {
   _RadarPainter({required this.categories, required this.all, required this.palette, required this.maxV, this.hidden = const {}, this.area = false, this.colors = const ChartColors()});
   final List<String> categories;
-  final List<List<double>> all;
+  final List<List<double?>> all;
   final List<Color> palette;
   final double maxV;
   final ChartColors colors;
@@ -61,36 +83,78 @@ class _RadarPainter extends CustomPainter {
     for (var si = 0; si < all.length; si++) {
       if (hidden.contains(si)) continue;
       final vals = all[si];
-      double val(int i) => i < vals.length ? vals[i] : 0;
+      // A missing axis has no vertex (React #1772): the polygon
+      // breaks there instead of collapsing to the center.
+      double? val(int i) => i < vals.length ? vals[i] : null;
       final color = _colorAt(palette, si);
+      final dotPaint = Paint()..color = color;
       if (n == 1) {
-        canvas.drawCircle(vertex(0, val(0) * scale), 3, Paint()..color = color);
+        final v = val(0);
+        if (v != null) canvas.drawCircle(vertex(0, v * scale), 3, dotPaint);
       } else if (n == 2) {
         // Geometrically degenerate: a line between the two values,
-        // not a padded triangle.
-        final a = vertex(0, val(0) * scale);
-        final b = vertex(1, val(1) * scale);
-        canvas.drawLine(a, b, Paint()
-          ..color = color
-          ..strokeWidth = 2);
-        canvas.drawCircle(a, 3, Paint()..color = color);
-        canvas.drawCircle(b, 3, Paint()..color = color);
+        // not a padded triangle; a single present value is a dot.
+        final a = val(0), b = val(1);
+        if (a != null && b != null) {
+          final pa = vertex(0, a * scale);
+          final pb = vertex(1, b * scale);
+          canvas.drawLine(pa, pb, Paint()
+            ..color = color
+            ..strokeWidth = 2);
+          canvas.drawCircle(pa, 3, dotPaint);
+          canvas.drawCircle(pb, 3, dotPaint);
+        } else if (a != null) {
+          canvas.drawCircle(vertex(0, a * scale), 3, dotPaint);
+        } else if (b != null) {
+          canvas.drawCircle(vertex(1, b * scale), 3, dotPaint);
+        }
       } else {
-        final path = Path();
-        for (var i = 0; i < n; i++) {
-          final p = vertex(i, val(i) * scale);
-          if (i == 0) {
-            path.moveTo(p.dx, p.dy);
-          } else {
-            path.lineTo(p.dx, p.dy);
+        final runs = _radarRuns([for (var i = 0; i < n; i++) val(i) != null]);
+        if (runs == null) {
+          final path = Path();
+          for (var i = 0; i < n; i++) {
+            final p = vertex(i, val(i)! * scale);
+            if (i == 0) {
+              path.moveTo(p.dx, p.dy);
+            } else {
+              path.lineTo(p.dx, p.dy);
+            }
+          }
+          path.close();
+          if (area) canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.25));
+          canvas.drawPath(path, Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2);
+        } else {
+          for (final run in runs) {
+            if (run.length == 1) {
+              canvas.drawCircle(vertex(run.first, val(run.first)! * scale), 3, dotPaint);
+            } else {
+              final pts = [for (final i in run) vertex(i, val(i)! * scale)];
+              if (area) {
+                final fan = Path()..moveTo(center.dx, center.dy);
+                for (final p in pts) {
+                  fan.lineTo(p.dx, p.dy);
+                }
+                fan.close();
+                canvas.drawPath(fan, Paint()..color = color.withValues(alpha: 0.25));
+              }
+              final line = Path();
+              for (var k = 0; k < pts.length; k++) {
+                if (k == 0) {
+                  line.moveTo(pts[k].dx, pts[k].dy);
+                } else {
+                  line.lineTo(pts[k].dx, pts[k].dy);
+                }
+              }
+              canvas.drawPath(line, Paint()
+                ..color = color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2);
+            }
           }
         }
-        path.close();
-        if (area) canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.25));
-        canvas.drawPath(path, Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2);
       }
     }
   }

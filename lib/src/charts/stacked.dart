@@ -10,7 +10,7 @@ part of openui_charts;
 
 class _StackedBarPainter extends CustomPainter {
   _StackedBarPainter({required this.values, required this.palette, required this.total, this.hoveredSegment, this.colors = const ChartColors()});
-  final List<double> values;
+  final List<double?> values;
   final List<Color> palette;
   final double total;
   final int? hoveredSegment;
@@ -22,13 +22,19 @@ class _StackedBarPainter extends CustomPainter {
     const pad = 4.0, gap = 2.0;
     final track = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6));
     canvas.drawRRect(track, Paint()..color = colors.grid);
-    if (total <= 0 || values.isEmpty) return;
-    final innerW = size.width - pad * 2 - gap * (values.length - 1);
+    // A missing value has no segment at all (React #1772: the
+    // SegmentedBar drops it, so the rendered segments close the
+    // gap); a literal 0 keeps its segment. The original index
+    // still picks the colour and the hovered segment.
+    final rendered = [for (var i = 0; i < values.length; i++) if (values[i] != null) i];
+    if (total <= 0 || rendered.isEmpty) return;
+    final innerW = size.width - pad * 2 - gap * (rendered.length - 1);
     var x = pad;
     canvas.save();
     canvas.clipRRect(track);
-    for (var i = 0; i < values.length; i++) {
-      final w = math.max(2.0, innerW * values[i] / total);
+    for (var k = 0; k < rendered.length; k++) {
+      final i = rendered[k];
+      final w = math.max(2.0, innerW * values[i]! / total);
       if (w <= 0) continue;
       final color = _colorAt(palette, i);
       final paint = Paint()..color = (hoveredSegment != null && hoveredSegment != i) ? color.withValues(alpha: 0.4) : color;
@@ -36,10 +42,10 @@ class _StackedBarPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndCorners(
           rect,
-          topLeft: i == 0 ? const Radius.circular(4) : Radius.zero,
-          bottomLeft: i == 0 ? const Radius.circular(4) : Radius.zero,
-          topRight: i == values.length - 1 ? const Radius.circular(4) : Radius.zero,
-          bottomRight: i == values.length - 1 ? const Radius.circular(4) : Radius.zero,
+          topLeft: k == 0 ? const Radius.circular(4) : Radius.zero,
+          bottomLeft: k == 0 ? const Radius.circular(4) : Radius.zero,
+          topRight: k == rendered.length - 1 ? const Radius.circular(4) : Radius.zero,
+          bottomRight: k == rendered.length - 1 ? const Radius.circular(4) : Radius.zero,
         ),
         paint,
       );

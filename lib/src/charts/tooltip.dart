@@ -55,6 +55,10 @@ String _fmtTooltipNum(double v) {
   return '${v < 0 ? '-' : ''}$num${units[unit]}';
 }
 
+/// A tooltip value: the formatted number, or React's
+/// `MISSING_VALUE_LABEL` ("No data") for a missing one (#1772).
+String _tooltipValue(double? v) => v == null ? MISSING_VALUE_LABEL : _fmtTooltipNum(v);
+
 /// Pure hit functions, kept separate from the widgets so tests can
 /// pin them without pumping anything. All return -1 on a miss.
 
@@ -180,14 +184,19 @@ int _scatterDotAt(Offset pos, ScatterPlot plot, List<ScatterDot> dots) {
 /// painter exactly: 4px padding, 2px gaps, 2px minimum segment
 /// width. Hovering a gap returns -1 (no segment).
 int _stackedSegmentAtX(
-    double dx, double width, List<double> values, double total) {
+    double dx, double width, List<double?> values, double total) {
   if (total <= 0 || values.isEmpty || width <= 0 || dx < 0 || dx > width)
     return -1;
   const pad = 4.0, gap = 2.0;
-  final innerW = width - pad * 2 - gap * (values.length - 1);
+  // A missing value has no segment: the geometry counts rendered
+  // segments only (React #1772), and the hit returns the
+  // segment's original index.
+  final rendered = [for (var i = 0; i < values.length; i++) if (values[i] != null) i];
+  if (rendered.isEmpty) return -1;
+  final innerW = width - pad * 2 - gap * (rendered.length - 1);
   var x = pad;
-  for (var i = 0; i < values.length; i++) {
-    final w = math.max(2.0, innerW * values[i] / total);
+  for (final i in rendered) {
+    final w = math.max(2.0, innerW * values[i]! / total);
     if (dx >= x && dx < x + w) return i;
     x += w + gap;
   }

@@ -22,7 +22,7 @@ class _YAxisPainter extends CustomPainter {
 class _BarPlotPainter extends CustomPainter {
   _BarPlotPainter({required this.categories, required this.all, required this.palette, required this.stacked, required this.layout, this.hidden = const {}, this.hoverPos, this.colors = const ChartColors()});
   final List<String> categories;
-  final List<List<double>> all;
+  final List<List<double?>> all;
   final List<Color> palette;
   final bool stacked;
   final CartesianLayout layout;
@@ -69,13 +69,21 @@ class _BarPlotPainter extends CustomPainter {
         var botSi = -1;
         for (var si = 0; si < m; si++) {
           if (hidden.contains(si) || ci >= all[si].length) continue;
-          if (all[si][ci] > 0) topSi = si;
-          if (all[si][ci] < 0) botSi = si;
+          // A missing value has no end: it neither caps the stack
+          // nor counts toward it (React #1772 keeps stacked bars
+          // numerically the same).
+          final vv = all[si][ci];
+          if (vv == null) continue;
+          if (vv > 0) topSi = si;
+          if (vv < 0) botSi = si;
         }
         for (var si = 0; si < m; si++) {
           if (hidden.contains(si)) continue;
-          final v = ci < all[si].length ? all[si][ci] : 0.0;
-          if (v == 0) continue;
+          // A missing value draws nothing but keeps its slot
+          // (React #1772); a literal 0 still draws nothing — a
+          // zero-height bar is invisible either way.
+          final v = ci < all[si].length ? all[si][ci] : null;
+          if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
             final rect = Rect.fromLTWH(cx, y(runUp + v), rodW, y(runUp) - y(runUp + v));
@@ -103,8 +111,8 @@ class _BarPlotPainter extends CustomPainter {
         final startX = x0 + (slot - rodW * visible.length) / 2;
         for (var vi = 0; vi < visible.length; vi++) {
           final si = visible[vi];
-          final v = ci < all[si].length ? all[si][ci] : 0.0;
-          if (v == 0) continue;
+          final v = ci < all[si].length ? all[si][ci] : null;
+          if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
             _drawBarTop(canvas, Rect.fromLTWH(startX + vi * rodW, y(v), rodW, baseline - y(v)), paint);
@@ -126,7 +134,7 @@ class _BarPlotPainter extends CustomPainter {
 class _HBarPlotPainter extends CustomPainter {
   _HBarPlotPainter({required this.categories, required this.all, required this.palette, required this.stacked, required this.layout, this.hidden = const {}, this.hoverPos, this.colors = const ChartColors()});
   final List<String> categories;
-  final List<List<double>> all;
+  final List<List<double?>> all;
   final List<Color> palette;
   final bool stacked;
   final HBarLayout layout;
@@ -168,13 +176,15 @@ class _HBarPlotPainter extends CustomPainter {
         var startSi = -1;
         for (var si = 0; si < m; si++) {
           if (hidden.contains(si) || ci >= all[si].length) continue;
-          if (all[si][ci] > 0) endSi = si;
-          if (all[si][ci] < 0) startSi = si;
+          final vv = all[si][ci];
+          if (vv == null) continue;
+          if (vv > 0) endSi = si;
+          if (vv < 0) startSi = si;
         }
         for (var si = 0; si < m; si++) {
           if (hidden.contains(si)) continue;
-          final v = ci < all[si].length ? all[si][ci] : 0.0;
-          if (v == 0) continue;
+          final v = ci < all[si].length ? all[si][ci] : null;
+          if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
             final rect = Rect.fromLTWH(x(runRight), cy, x(runRight + v) - x(runRight), thick);
@@ -202,8 +212,8 @@ class _HBarPlotPainter extends CustomPainter {
         final startY = y0 + (layout.rowH - thick * visible.length) / 2;
         for (var vi = 0; vi < visible.length; vi++) {
           final si = visible[vi];
-          final v = ci < all[si].length ? all[si][ci] : 0.0;
-          if (v == 0) continue;
+          final v = ci < all[si].length ? all[si][ci] : null;
+          if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
             _drawBarTop(canvas, Rect.fromLTWH(baseline, startY + vi * thick, x(v) - baseline, thick), paint, horizontal: true);

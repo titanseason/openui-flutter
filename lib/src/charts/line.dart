@@ -5,7 +5,7 @@ part of openui_charts;
 class _LinePlotPainter extends CustomPainter {
   _LinePlotPainter({required this.categories, required this.all, required this.palette, required this.area, required this.curved, required this.step, required this.layout, this.hidden = const {}, this.hoverPos, this.showDots = false, this.colors = const ChartColors()});
   final List<String> categories;
-  final List<List<double>> all;
+  final List<List<double?>> all;
   final List<Color> palette;
   final bool area;
   final bool curved;
@@ -47,58 +47,83 @@ class _LinePlotPainter extends CustomPainter {
       // Points span the whole category in scroll mode: the first
       // point sits at the first slot's center, the last at the
       // last slot's center.
-      final pts = [for (var ci = 0; ci < vals.length; ci++) Offset(px(ci) + layout.slotWidth / 2, py(vals[ci]))];
-      final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-      if (curved && pts.length > 2) {
-        // Catmull-Rom to Bezier: a smooth curve through the points,
-        // the same shape class as the old curved line chart.
-        for (var i = 0; i < pts.length - 1; i++) {
-          final p0 = i == 0 ? pts[i] : pts[i - 1];
-          final p1 = pts[i];
-          final p2 = pts[i + 1];
-          final p3 = i + 2 < pts.length ? pts[i + 2] : pts[i + 1];
-          path.cubicTo(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6, p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6, p2.dx, p2.dy);
-        }
-      } else if (step) {
-        for (var i = 1; i < pts.length; i++) {
-          path.lineTo(pts[i].dx, pts[i - 1].dy);
-          path.lineTo(pts[i].dx, pts[i].dy);
-        }
-      } else {
-        for (var i = 1; i < pts.length; i++) {
-          path.lineTo(pts[i].dx, pts[i].dy);
-        }
-      }
+      Offset pt(int ci) => Offset(px(ci) + layout.slotWidth / 2, py(vals[ci]!));
+      // A missing value breaks the line (React #1772: the path
+      // breaks there, like d3 `.defined()`); each run of present
+      // values draws its own line and area. A literal 0 still
+      // plots at 0.
       final color = _colorAt(palette, si);
-      if (area) {
-        // Fill down to the zero baseline, not the plot bottom, so
-        // negative areas hang below the axis like React's.
-        final fill = Path.from(path)
-          ..lineTo(pts.last.dx, baseline)
-          ..lineTo(pts.first.dx, baseline)
-          ..close();
-        canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.2));
+      var ci = 0;
+      while (ci < vals.length) {
+        if (vals[ci] == null) {
+          ci++;
+          continue;
+        }
+        var end = ci;
+        while (end < vals.length && vals[end] != null) {
+          end++;
+        }
+        final pts = [for (var i = ci; i < end; i++) pt(i)];
+        final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+        if (curved && pts.length > 2) {
+          // Catmull-Rom to Bezier: a smooth curve through the points,
+          // the same shape class as the old curved line chart.
+          for (var i = 0; i < pts.length - 1; i++) {
+            final p0 = i == 0 ? pts[i] : pts[i - 1];
+            final p1 = pts[i];
+            final p2 = pts[i + 1];
+            final p3 = i + 2 < pts.length ? pts[i + 2] : pts[i + 1];
+            path.cubicTo(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6, p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6, p2.dx, p2.dy);
+          }
+        } else if (step) {
+          for (var i = 1; i < pts.length; i++) {
+            path.lineTo(pts[i].dx, pts[i - 1].dy);
+            path.lineTo(pts[i].dx, pts[i].dy);
+          }
+        } else {
+          for (var i = 1; i < pts.length; i++) {
+            path.lineTo(pts[i].dx, pts[i].dy);
+          }
+        }
+        if (area) {
+          // Fill down to the zero baseline, not the plot bottom, so
+          // negative areas hang below the axis like React's.
+          final fill = Path.from(path)
+            ..lineTo(pts.last.dx, baseline)
+            ..lineTo(pts.first.dx, baseline)
+            ..close();
+          canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.2));
+        }
+        canvas.drawPath(path, Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+        ci = end;
       }
-      canvas.drawPath(path, Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2);
-      if (showDots) {
-        for (final p in pts) {
-          canvas.drawCircle(p, 3, Paint()..color = color);
+      // Dots: every present point with showDots, else only lone
+      // points (no present neighbour on either side) so a point
+      // left alone by gaps — or a series' single point — stays
+      // visible. Never a dot at a missing point.
+      final dotPaint = Paint()..color = color;
+      for (var i = 0; i < vals.length; i++) {
+        if (vals[i] == null) continue;
+        final lone = (i == 0 || vals[i - 1] == null) && (i == vals.length - 1 || vals[i + 1] == null);
+        if (showDots || lone) {
+          canvas.drawCircle(pt(i), 3, dotPaint);
         }
       }
       // React's activeDots (default on): the hovered point gets a
       // white ring so it reads as selected. Crosshair lines are
-      // opt-in in React, so no vertical line here.
+      // opt-in in React, so no vertical line here. No hover dot at
+      // a missing point.
       final hp = hoverPos;
       if (hp != null) {
         // Points sit at slot centers, so the hovered point is the
         // hovered slot (React's scalePoint).
-        final ci = _categoryAtX(hp.dx, 0, layout.contentWidth, n);
-        if (ci >= 0 && ci < pts.length) {
-          canvas.drawCircle(pts[ci], 6, Paint()..color = Colors.white);
-          canvas.drawCircle(pts[ci], 4, Paint()..color = color);
+        final hci = _categoryAtX(hp.dx, 0, layout.contentWidth, n);
+        if (hci >= 0 && hci < vals.length && vals[hci] != null) {
+          canvas.drawCircle(pt(hci), 6, Paint()..color = Colors.white);
+          canvas.drawCircle(pt(hci), 4, Paint()..color = color);
         }
       }
     }

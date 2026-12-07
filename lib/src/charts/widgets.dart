@@ -33,13 +33,18 @@ class BarChartWidget extends StatefulWidget {
 class _BarChartWidgetState extends State<BarChartWidget> with _LegendToggle<BarChartWidget>, _ScrollControls<BarChartWidget> {
   @override
   Widget build(BuildContext context) {
+    // No data at all (a Query returning nothing): the empty state,
+    // not an empty plot (React #1772).
+    if (widget.categories.isEmpty) return _chartEmptyBox(height: widget.height, colors: widget.colors);
     final all = [for (final s in widget.series) _seriesValues(s)];
     TipData? tooltipFor(int ci) {
       if (ci < 0) return null;
       final rows = <TipRow>[];
       for (var si = 0; si < widget.series.length; si++) {
         if (hidden.contains(si)) continue;
-        rows.add((label: widget.series[si].stringOf('category'), value: _fmtTooltipNum(ci < all[si].length ? all[si][ci] : 0), color: _colorAt(widget.palette, si)));
+        // A series past its end, or a missing value, reads
+        // "No data" (React #1772).
+        rows.add((label: widget.series[si].stringOf('category'), value: _tooltipValue(ci < all[si].length ? all[si][ci] : null), color: _colorAt(widget.palette, si)));
       }
       return (title: widget.categories[ci], rows: rows);
     }
@@ -95,7 +100,7 @@ class _BarChartWidgetState extends State<BarChartWidget> with _LegendToggle<BarC
     );
   }
 
-  Widget _buildHorizontal(List<List<double>> all, TipData? Function(int ci) tooltipFor) {
+  Widget _buildHorizontal(List<List<double?>> all, TipData? Function(int ci) tooltipFor) {
     return _chartBox(colors: widget.colors, 
       height: widget.height,
       chart: LayoutBuilder(
@@ -171,6 +176,9 @@ class LineChartWidget extends StatefulWidget {
 class _LineChartWidgetState extends State<LineChartWidget> with _LegendToggle<LineChartWidget>, _ScrollControls<LineChartWidget> {
   @override
   Widget build(BuildContext context) {
+    // No data at all (a Query returning nothing): the empty state,
+    // not an empty plot (React #1772).
+    if (widget.categories.isEmpty) return _chartEmptyBox(height: widget.height, colors: widget.colors);
     final all = [for (final s in widget.series) _seriesValues(s)];
     return _chartBox(colors: widget.colors, 
       height: widget.height,
@@ -198,7 +206,7 @@ class _LineChartWidgetState extends State<LineChartWidget> with _LegendToggle<Li
                     final rows = <TipRow>[];
                     for (var si = 0; si < widget.series.length; si++) {
                       if (hidden.contains(si)) continue;
-                      rows.add((label: widget.series[si].stringOf('category'), value: _fmtTooltipNum(ci < all[si].length ? all[si][ci] : 0), color: _colorAt(widget.palette, si)));
+                      rows.add((label: widget.series[si].stringOf('category'), value: _tooltipValue(ci < all[si].length ? all[si][ci] : null), color: _colorAt(widget.palette, si)));
                     }
                     return (title: widget.categories[ci], rows: rows);
                   },
@@ -236,7 +244,7 @@ class _LineChartWidgetState extends State<LineChartWidget> with _LegendToggle<Li
 class PieChartWidget extends StatefulWidget {
   const PieChartWidget({required this.labels, required this.values, this.variant = 'pie', this.appearance = 'circular', this.palette = _defaultPalette, this.colors = const ChartColors(), this.onTap});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final String variant;
   final String appearance;
   final List<Color> palette;
@@ -252,12 +260,15 @@ class _PieChartWidgetState extends State<PieChartWidget> with _LegendToggle<PieC
 
   @override
   Widget build(BuildContext context) {
+    // No data at all: the empty state, not an empty circle
+    // (React #1772).
+    if (widget.labels.isEmpty) return _chartEmptyBox(height: 180, colors: widget.colors);
     // Shared by the tooltip hit test and the hover dim: the painter
     // re-normalizes over the visible slices, so the hit test runs
     // on the same filtered values.
     int? pieHit(Offset pos, Size area) {
       final visible = <int>[for (var i = 0; i < widget.labels.length; i++) if (!hidden.contains(i)) i];
-      final vals = [for (final i in visible) i < widget.values.length ? widget.values[i] : 0.0];
+      final vals = [for (final i in visible) i < widget.values.length ? widget.values[i] ?? 0.0 : 0.0];
       // A donut's hole is empty (see _pieSliceAt); other variants
       // have no hole.
       final innerR = widget.variant == 'donut' ? 40.0 : 0.0;
@@ -279,10 +290,10 @@ class _PieChartWidgetState extends State<PieChartWidget> with _LegendToggle<PieC
               onHover: (pos, area) {
                 final i = pieHit(pos, area);
                 if (i == null) return null;
-                final v = i < widget.values.length ? widget.values[i] : 0.0;
+                final v = i < widget.values.length ? widget.values[i] : null;
                 return (
                   title: widget.labels[i],
-                  rows: [(label: widget.labels[i], value: _fmtTooltipNum(v), color: _colorAt(widget.palette, i))],
+                  rows: [(label: widget.labels[i], value: _tooltipValue(v), color: _colorAt(widget.palette, i))],
                 );
               },
               onTap: (pos, area) {
@@ -318,6 +329,9 @@ class RadarChartWidget extends StatefulWidget {
 class _RadarChartWidgetState extends State<RadarChartWidget> with _LegendToggle<RadarChartWidget> {
   @override
   Widget build(BuildContext context) {
+    // No data at all: the empty state, not an empty web
+    // (React #1772).
+    if (widget.categories.isEmpty) return _chartEmptyBox(height: 240, colors: widget.colors);
     // An empty series list (e.g. a Query returning nothing) renders
     // the bordered empty box instead of crashing the whole render.
     if (widget.series.isEmpty) return _chartBox(colors: widget.colors, height: 240, chart: const SizedBox.shrink());
@@ -325,7 +339,8 @@ class _RadarChartWidgetState extends State<RadarChartWidget> with _LegendToggle<
     var maxV = 0.0;
     for (final list in all) {
       for (final v in list) {
-        maxV = math.max(maxV, v);
+        // Missing values don't set the scale.
+        if (v != null) maxV = math.max(maxV, v);
       }
     }
     return Container(
@@ -344,7 +359,7 @@ class _RadarChartWidgetState extends State<RadarChartWidget> with _LegendToggle<
                   final rows = <TipRow>[];
                   for (var si = 0; si < widget.series.length; si++) {
                     if (hidden.contains(si)) continue;
-                    rows.add((label: widget.series[si].stringOf('category'), value: _fmtTooltipNum(axis < all[si].length ? all[si][axis] : 0), color: _colorAt(widget.palette, si)));
+                    rows.add((label: widget.series[si].stringOf('category'), value: _tooltipValue(axis < all[si].length ? all[si][axis] : null), color: _colorAt(widget.palette, si)));
                   }
                   return (title: widget.categories[axis], rows: rows);
                 },
@@ -366,7 +381,7 @@ class _RadarChartWidgetState extends State<RadarChartWidget> with _LegendToggle<
 class RadialChartWidget extends StatefulWidget {
   const RadialChartWidget({required this.labels, required this.values, this.palette = _defaultPalette, this.colors = const ChartColors(), this.onTap});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final List<Color> palette;
   final ChartColors colors;
   // React's onClick: the tapped ring index.
@@ -380,7 +395,10 @@ class _RadialChartWidgetState extends State<RadialChartWidget> with _LegendToggl
 
   @override
   Widget build(BuildContext context) {
-    final maxV = widget.values.fold<double>(1, (m, v) => math.max(m, v));
+    // No data at all: the empty state, not empty rings
+    // (React #1772).
+    if (widget.labels.isEmpty) return _chartEmptyBox(height: 180, colors: widget.colors);
+    final maxV = widget.values.fold<double>(1, (m, v) => v == null ? m : math.max(m, v));
     // Rings keep their index-based radii when hidden, so the hit
     // index is already the original one.
     int? ringHit(Offset pos, Size area) {
@@ -404,10 +422,10 @@ class _RadialChartWidgetState extends State<RadialChartWidget> with _LegendToggl
               onHover: (pos, area) {
                 final hit = ringHit(pos, area);
                 if (hit == null) return null;
-                final v = hit < widget.values.length ? widget.values[hit] : 0.0;
+                final v = hit < widget.values.length ? widget.values[hit] : null;
                 return (
                   title: widget.labels[hit],
-                  rows: [(label: widget.labels[hit], value: _fmtTooltipNum(v), color: _colorAt(widget.palette, hit))],
+                  rows: [(label: widget.labels[hit], value: _tooltipValue(v), color: _colorAt(widget.palette, hit))],
                 );
               },
               onTap: (pos, area) {
@@ -427,7 +445,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> with _LegendToggl
 class SingleStackedBarWidget extends StatefulWidget {
   const SingleStackedBarWidget({required this.labels, required this.values, this.palette = _defaultPalette, this.colors = const ChartColors(), this.onTap});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final List<Color> palette;
   final ChartColors colors;
   // React's onClick: the tapped segment index.
@@ -444,8 +462,11 @@ class _SingleStackedBarWidgetState extends State<SingleStackedBarWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.values.fold<double>(0, (a, b) => a + b);
-    final padded = [for (var i = 0; i < widget.labels.length; i++) i < widget.values.length ? widget.values[i] : 0.0];
+    // No data at all: the empty state, not an empty track
+    // (React #1772).
+    if (widget.labels.isEmpty) return _chartEmptyBox(height: 64, colors: widget.colors);
+    final total = widget.values.fold<double>(0, (a, b) => a + (b ?? 0));
+    final padded = [for (var i = 0; i < widget.labels.length; i++) i < widget.values.length ? widget.values[i] : null];
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -458,11 +479,11 @@ class _SingleStackedBarWidgetState extends State<SingleStackedBarWidget> {
                 final seg = _stackedSegmentAtX(pos.dx, area.width, padded, total);
                 if (seg < 0) return null;
                 final v = padded[seg];
-                final pct = total == 0 ? 0.0 : v / total * 100;
+                final pct = v == null || total == 0 ? null : v / total * 100;
                 final color = _colorAt(widget.palette, seg);
                 return (
                   title: widget.labels[seg],
-                  rows: [(label: widget.labels[seg], value: _fmtTooltipNum(v), color: color), (label: 'Percentage', value: '${pct.toStringAsFixed(1)}%', color: color)],
+                  rows: [(label: widget.labels[seg], value: _tooltipValue(v), color: color), (label: 'Percentage', value: pct == null ? '—' : '${pct.toStringAsFixed(1)}%', color: color)],
                 );
               },
               onTap: (pos, area) {
@@ -486,7 +507,7 @@ class _SingleStackedBarWidgetState extends State<SingleStackedBarWidget> {
                   onExit: (_) => setState(() => _legendHovered = null),
                   // No toggle and no dim on the row itself: React's
                   // SegmentedBar only hover-highlights.
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 10, height: 10, color: _colorAt(widget.palette, i)), const SizedBox(width: 4), Text(widget.labels[i]), const SizedBox(width: 6), Text(total == 0 ? '0.0%' : '${(padded[i] / total * 100).toStringAsFixed(1)}%')]),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 10, height: 10, color: _colorAt(widget.palette, i)), const SizedBox(width: 4), Text(widget.labels[i]), const SizedBox(width: 6), Text(padded[i] == null ? MISSING_VALUE_LABEL : total == 0 ? '0.0%' : '${(padded[i]! / total * 100).toStringAsFixed(1)}%')]),
                 ),
             ],
           ),
@@ -512,6 +533,10 @@ class _ScatterChartWidgetState extends State<ScatterChartWidget> with _LegendTog
   @override
   Widget build(BuildContext context) {
     final full = computeScatterLayout(widget.series);
+    // No placeable point at all: the empty state, not empty axes
+    // (React #1772). Legend-hidden dots don't count: hiding a
+    // series is not missing data.
+    if (full.dots.isEmpty) return _chartEmptyBox(height: 240, colors: widget.colors);
     // Filter dots, not series: colours come from seriesIndex, so
     // they never shift when a dataset is hidden.
     final layout = (dots: [for (final d in full.dots) if (!hidden.contains(d.seriesIndex)) d], minX: full.minX, maxX: full.maxX, minY: full.minY, maxY: full.maxY);
@@ -545,10 +570,10 @@ class _ScatterChartWidgetState extends State<ScatterChartWidget> with _LegendTog
                   final hit = _scatterDotAt(pos, plot, layout.dots);
                   if (hit < 0) return;
                   final d = layout.dots[hit];
-                  // Dots keep series order, so the point index is
-                  // the count of earlier dots from the same series.
-                  final pointIndex = [for (var i = 0; i < hit; i++) if (layout.dots[i].seriesIndex == d.seriesIndex) i].length;
-                  widget.onTap?.call(d.seriesIndex, pointIndex);
+                  // The point's original index in its series'
+                  // input, not its position among the placed dots
+                  // (React #1772: `pointIndexes`).
+                  widget.onTap?.call(d.seriesIndex, d.pointIndex);
                 },
                 builder: (context, _, __) => CustomPaint(painter: _ScatterPainter(layout: layout, palette: widget.palette, colors: widget.colors)),
               ),

@@ -40,10 +40,13 @@ YDomain niceDomain(double dataMin, double dataMax, double plotSize, {bool throug
 
 /// Raw data bounds over every series, hidden or not, so toggling
 /// a legend entry never rescales the chart (the Phase 1 rule).
-({double min, double max}) minMaxOf(List<List<double>> all) {
+/// Missing values don't count (React #1772: the axis range counts
+/// only drawn values).
+({double min, double max}) minMaxOf(List<List<double?>> all) {
   var lo = double.infinity, hi = -double.infinity;
   for (final list in all) {
     for (final v in list) {
+      if (v == null) continue;
       lo = math.min(lo, v);
       hi = math.max(hi, v);
     }
@@ -54,13 +57,15 @@ YDomain niceDomain(double dataMin, double dataMax, double plotSize, {bool throug
 
 /// Stacked bounds: per category, positives stack up and negatives
 /// stack down (React's sign offset), so the domain covers the
-/// largest positive stack and the deepest negative stack.
-({double min, double max}) stackedMinMax(List<List<double>> all, int n) {
+/// largest positive stack and the deepest negative stack. A missing
+/// value adds nothing to the stack.
+({double min, double max}) stackedMinMax(List<List<double?>> all, int n) {
   var lo = 0.0, hi = 0.0;
   for (var ci = 0; ci < n; ci++) {
     var pos = 0.0, neg = 0.0;
     for (final list in all) {
-      final v = ci < list.length ? list[ci] : 0;
+      final v = ci < list.length ? list[ci] : null;
+      if (v == null) continue;
       if (v > 0) {
         pos += v;
       } else if (v < 0) {
@@ -254,7 +259,7 @@ String _resolveTickVariant({required bool condensed, String? tickVariant, requir
 /// or truncates to (in scroll mode it is just the slot width).
 typedef CartesianLayout = ({YDomain domain, double axisW, double slotWidth, double contentWidth, double labelH, double plotH, int lineCap, bool needsScroll, bool condensed, double labelAngle, int labelInterval, double labelWidth});
 
-CartesianLayout cartesianLayout({required List<String> categories, required List<List<double>> all, required bool stacked, required Size viewport, String density = 'default', bool condensed = false, String? tickVariant}) {
+CartesianLayout cartesianLayout({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, String density = 'default', bool condensed = false, String? tickVariant}) {
   final variant = _resolveTickVariant(condensed: condensed, tickVariant: tickVariant, viewportWidth: viewport.width);
   if (condensed) {
     return _condensedLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, variant: variant);
@@ -273,7 +278,7 @@ CartesianLayout cartesianLayout({required List<String> categories, required List
 /// Fit (condensed) geometry: every category shares the container
 /// width, nothing scrolls, and labels are thinned, wrapped or
 /// rotated per React's condensed layout rules.
-CartesianLayout _condensedLayoutPass({required List<String> categories, required List<List<double>> all, required bool stacked, required Size viewport, required String variant}) {
+CartesianLayout _condensedLayoutPass({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, required String variant}) {
   final n = categories.length;
   final chartH = viewport.height;
   final mm = stacked ? stackedMinMax(all, n) : minMaxOf(all);
@@ -339,7 +344,7 @@ CartesianLayout _condensedLayoutPass({required List<String> categories, required
   return (domain: domain, axisW: axisW, slotWidth: slotWidth, contentWidth: availableW, labelH: labelH, plotH: math.max(0.0, chartH - labelH), lineCap: lineCap, needsScroll: false, condensed: true, labelAngle: labelAngle, labelInterval: labelInterval, labelWidth: labelWidth);
 }
 
-CartesianLayout _cartesianLayoutPass({required List<String> categories, required List<List<double>> all, required bool stacked, required Size viewport, required double buttonsH, required double base, required String variant}) {
+CartesianLayout _cartesianLayoutPass({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, required double buttonsH, required double base, required String variant}) {
   final n = categories.length;
   final chartH = math.max(0.0, viewport.height - buttonsH);
   final mm = stacked ? stackedMinMax(all, n) : minMaxOf(all);
@@ -405,7 +410,7 @@ CartesianLayout _cartesianLayoutPass({required List<String> categories, required
 /// vertically, the value axis strip stays fixed at the bottom.
 typedef HBarLayout = ({YDomain domain, double labelArea, double barX, double barW, double rowH, double contentH, double stripH, bool needsScroll});
 
-HBarLayout hbarLayout({required List<String> categories, required List<List<double>> all, required bool stacked, required Size viewport}) {
+HBarLayout hbarLayout({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport}) {
   var layout = _hbarLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, buttonsH: 0);
   if (layout.needsScroll) {
     layout = _hbarLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, buttonsH: 36);
@@ -413,7 +418,7 @@ HBarLayout hbarLayout({required List<String> categories, required List<List<doub
   return layout;
 }
 
-HBarLayout _hbarLayoutPass({required List<String> categories, required List<List<double>> all, required bool stacked, required Size viewport, required double buttonsH}) {
+HBarLayout _hbarLayoutPass({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, required double buttonsH}) {
   final n = categories.length;
   var labelW = 0.0;
   for (final c in categories) {

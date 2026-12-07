@@ -155,8 +155,10 @@ void main() {
     await gesture.removePointer();
   });
 
-  // m4: a line chart with no categories paints nothing in the plot.
-  testWidgets('line chart with no categories paints nothing in the plot',
+  // m4: a line chart with no categories shows the empty state
+  // (React #1772: no data at all reads "No data available"
+  // instead of an empty plot).
+  testWidgets('line chart with no categories shows the empty state',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -170,7 +172,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('chart-plot')), paintsNothing);
+    expect(find.text('No data available'), findsOneWidget);
+    expect(find.byKey(const Key('chart-plot')), findsNothing);
   });
 
   // m5: a single category's slot spans the whole content.

@@ -236,12 +236,14 @@ void main() {
     expect(find.byType(Opacity), findsNothing);
   });
 
-  testWidgets('empty categories show no tooltip', (tester) async {
+  // React #1772: no data at all shows the empty state instead of
+  // an empty plot, so there is no paint area to hover and no
+  // tooltip to show.
+  testWidgets('empty categories show the empty state, not a tooltip', (tester) async {
     await pumpChart(tester, 'root = BarChart([], [Series("S", [])])');
-    final area = paintArea(tester);
-    final gesture = await hoverAt(tester, area.topLeft + Offset(area.size.width / 2, area.size.height / 2));
+    expect(find.text('No data available'), findsOneWidget);
     expect(find.byKey(const Key('chart-tip-title')), findsNothing);
-    await gesture.removePointer();
+    expect(find.byKey(const Key('chart-plot')), findsNothing);
   });
 
   testWidgets('series legend collapses behind N more and expands', (tester) async {

@@ -72,10 +72,13 @@ root = PieChart(["A", "B", "C"], [1, 2])
     for (final label in ['A', 'B', 'C']) {
       expect(find.text(label), findsWidgets);
     }
-    // Padded shares read as 0, so percentages sum to 100%.
-    for (final pct in ['33.3%', '66.7%', '0.0%']) {
+    // React #1772: a label past the values is missing, so its
+    // share reads "No data" instead of 0.0%; the present shares
+    // still sum to 100%.
+    for (final pct in ['33.3%', '66.7%']) {
       expect(find.text(pct), findsWidgets);
     }
+    expect(find.text('No data'), findsOneWidget);
   });
 
   testWidgets('radial chart with more labels than values renders instead of crashing', (tester) async {
