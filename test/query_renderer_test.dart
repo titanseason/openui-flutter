@@ -125,6 +125,108 @@ tickets = Query("list_tickets", {})
     expect(failedTool, 'list_tickets');
   });
 
+  test('getQueryCall returns the call a Query was last evaluated with', () async {
+    final completer = Completer<Object?>();
+    Future<Object?> provider(String tool, Map<String, Object?> params) => completer.future;
+    final controller = OpenUIController(library: library, toolProvider: provider);
+    controller.push('''
+root = TextContent("" + @Count(tickets.rows))
+tickets = Query("list_tickets", {"status": "open"})
+''');
+    controller.finish();
+    // Recorded at schedule time, before the fetch completes.
+    final call = controller.getQueryCall('tickets');
+    expect(call, isNotNull);
+    expect(call!.tool, 'list_tickets');
+    expect(call.params, {'status': 'open'});
+    completer.complete({'rows': []});
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.getQueryCall('tickets')!.params, {'status': 'open'});
+    controller.dispose();
+  });
+
+  test('getQueryCall returns null for an unknown or non-Query statement', () {
+    // No tool provider: evaluation still records the call, as upstream
+    // does (its QueryManager records on evaluation, not on fetch).
+    final controller = OpenUIController(library: library);
+    controller.push('''
+root = TextContent("" + @Count(tickets.rows))
+tickets = Query("list_tickets", {"status": "open"})
+''');
+    controller.finish();
+    expect(controller.getQueryCall('tickets')!.tool, 'list_tickets');
+    expect(controller.getQueryCall('nope'), isNull);
+    expect(controller.getQueryCall('root'), isNull);
+    controller.dispose();
+  });
+
+  test('getQueryCall updates when a Query is re-evaluated with new arguments', () async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async => {'rows': []};
+    final controller = OpenUIController(library: library, toolProvider: provider);
+    controller.push(r'''
+$city = "Tokyo"
+root = TextContent("" + @Count(weather.rows))
+weather = Query("get_weather", {"city": $city}, {"rows": []})
+''');
+    controller.finish();
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.getQueryCall('weather')!.params['city'], 'Tokyo');
+    controller.setFormValue('city', 'Osaka');
+    expect(controller.getQueryCall('weather')!.params['city'], 'Osaka');
+    controller.dispose();
+  });
+
+  test('getQueryCall keeps the call after a failed fetch', () async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async => throw StateError('boom');
+    final controller = OpenUIController(library: library, toolProvider: provider);
+    controller.push('''
+root = TextContent("" + @Count(tickets.rows))
+tickets = Query("list_tickets", {"status": "open"})
+''');
+    controller.finish();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    final call = controller.getQueryCall('tickets');
+    expect(call, isNotNull);
+    expect(call!.tool, 'list_tickets');
+    expect(call.params, {'status': 'open'});
+    controller.dispose();
+  });
+
+  test('getQueryCall returns null after a Query is redefined away', () async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async => {'rows': []};
+    final controller = OpenUIController(library: library, toolProvider: provider);
+    controller.push('''
+root = TextContent("" + @Count(q.rows))
+q = Query("get_q", {})
+''');
+    controller.finish();
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.getQueryCall('q')?.tool, 'get_q');
+    controller.push('q = TextContent("now plain")\n');
+    controller.finish();
+    expect(controller.parseCurrent().queries.map((r) => r.statementName), isNot(contains('q')));
+    expect(controller.getQueryCall('q'), isNull);
+    controller.dispose();
+  });
+
+  test('getQueryCall keeps other calls after a Run refetch of one query', () async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async => {'rows': []};
+    final controller = OpenUIController(library: library, toolProvider: provider);
+    controller.push('''
+root = TextContent("" + @Count(a.rows) + @Count(b.rows))
+a = Query("get_a", {})
+b = Query("get_b", {})
+''');
+    controller.finish();
+    await Future<void>.delayed(Duration.zero);
+    await controller.runAction(const ActionValue('Run', ['a']));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.getQueryCall('a')?.tool, 'get_a');
+    expect(controller.getQueryCall('b')?.tool, 'get_b');
+    controller.dispose();
+  });
+
   testWidgets('streaming disables Button', (tester) async {
     var actions = 0;
     await tester.pumpWidget(

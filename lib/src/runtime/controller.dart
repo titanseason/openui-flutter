@@ -56,6 +56,12 @@ class OpenUIController extends ChangeNotifier {
   Object? formValue(String key) => _formState[key];
   bool hasFormValue(String key) => _formState.containsKey(key);
   Map<String, Object?> get queryData => Map.of(_queryData);
+
+  /// The tool name and arguments a Query was last evaluated with, or
+  /// null for a statement that was never evaluated as a Query, or
+  /// that no longer is one (deleted or redefined away).
+  /// (Upstream `QueryManager.getCall`.)
+  QueryRequest? getQueryCall(String statementId) => _queryCalls[statementId];
   bool get isStreaming => _streaming;
 
   final Map<String, Object?> _formState;
@@ -71,6 +77,12 @@ class OpenUIController extends ChangeNotifier {
   final Set<String> _failedQueries = {};
   final Map<String, Object> _queryErrors = {};
   final Map<String, QueryRequest> _pendingFetches = {};
+
+  /// The call each Query statement was last evaluated with, for
+  /// [getQueryCall]: upstream `QueryManager.getCall` reads the same
+  /// record. A failed fetch still leaves the last evaluated call
+  /// here; a refetch re-records it.
+  final Map<String, QueryRequest> _queryCalls = {};
   late final StreamingParser _parser;
   ParseResult? _lastResult;
   var _lastQueries = <QueryRequest>[];
@@ -88,6 +100,7 @@ class OpenUIController extends ChangeNotifier {
     _lastQueries = _lastResult!.queries;
     _lastMutations = _lastResult!.mutations;
     _scheduleFetches(_lastResult!.queries);
+    _pruneQueryCalls(_lastResult!.queries);
     _notify();
   }
 
@@ -98,6 +111,7 @@ class OpenUIController extends ChangeNotifier {
     _lastQueries = _lastResult!.queries;
     _lastMutations = _lastResult!.mutations;
     _scheduleFetches(_lastResult!.queries);
+    _pruneQueryCalls(_lastResult!.queries);
     _notify();
     return _lastResult!;
   }
@@ -110,6 +124,7 @@ class OpenUIController extends ChangeNotifier {
     _lastQueries = _lastResult!.queries;
     _lastMutations = _lastResult!.mutations;
     _scheduleFetches(_lastResult!.queries);
+    _pruneQueryCalls(_lastResult!.queries);
     return _lastResult!;
   }
 
@@ -127,7 +142,23 @@ class OpenUIController extends ChangeNotifier {
     return keys.map((k) => '$k=${params[k]}').join('&');
   }
 
+  /// Drop recorded calls for statements no longer evaluated, mirroring
+  /// upstream `applyNodes` pruning by `activeIds`: a deleted or
+  /// redefined Query reads as null from [getQueryCall]. Only called
+  /// with a full evaluation's query list — never from [_scheduleFetches]
+  /// itself, where a single-query refetch must not drop the others.
+  void _pruneQueryCalls(List<QueryRequest> current) {
+    final active = {for (final req in current) req.statementName};
+    _queryCalls.removeWhere((name, _) => !active.contains(name));
+  }
+
   void _scheduleFetches(List<QueryRequest> requests) {
+    // Record the call each statement was last evaluated with, even
+    // when no fetch follows (no provider, unchanged params, failed
+    // fetch): upstream records it on evaluation, not on fetch.
+    for (final req in requests) {
+      _queryCalls[req.statementName] = req;
+    }
     final provider = toolProvider;
     if (provider == null) return;
     for (final req in requests) {
