@@ -187,10 +187,16 @@ class MutationRequest {
 }
 
 class ElementNode {
-  const ElementNode(this.component, this.props, this.statementId);
+  const ElementNode(this.component, this.props, this.statementId, {this.componentId});
   final String component;
   final Map<String, Object?> props;
   final String statementId;
+
+  /// Id of the component call that produced this node, stamped at
+  /// parse time (upstream componentId): the statement's own call
+  /// takes the statement name, an inline call `name.n`. Null for
+  /// synthetic nodes (__QueryError, __Skeleton).
+  final String? componentId;
   List<ElementNode> nodesOf(String prop) {
     final v = props[prop];
     if (v is ElementNode) return [v];
@@ -287,6 +293,11 @@ class CallExpr extends Expr {
   CallExpr(this.name, this.args);
   final String name;
   final List<Expr> args;
+
+  /// Id stamped at parse time (upstream componentId); null until the
+  /// enclosing statement is stamped. Mutable so the parser can stamp
+  /// a shared expression object once and reuse it across parses.
+  String? componentId;
 }
 
 class AtCallExpr extends Expr {
@@ -1160,9 +1171,11 @@ class _Evaluator {
     // build per-statement keys (Modal dialog guard, EditableTable
     // cell keys). A shared node reached through an alias is copied,
     // like upstream's withStatementId, so two statements never share
-    // one node's key. Inline (non-statement) nodes keep ''.
+    // one node's key. Inline (non-statement) nodes keep ''. The
+    // componentId survives the copy: it names where the component
+    // was written, not the statement that reached it.
     if (v is ElementNode) {
-      v = ElementNode(v.component, v.props, name);
+      v = ElementNode(v.component, v.props, name, componentId: v.componentId);
     }
     _memo[name] = v;
     return v;
@@ -2310,7 +2323,7 @@ class _Evaluator {
         }
       }
     if (dropped) return null;
-    return ElementNode(e.name, props, '');
+    return ElementNode(e.name, props, '', componentId: e.componentId);
   }
 
   bool _typeOk(PropType t, Object? v) => switch (t) {
@@ -2324,6 +2337,92 @@ class _Evaluator {
         PropType.action => v is ActionValue || v is List,
         PropType.actionList => v is List,
       };
+}
+
+/// Stamp component calls in a statement expression with their
+/// componentId, mirroring upstream buildResult: the statement's own
+/// call takes the statement name, an inline call takes `name.n` in
+/// pre-order walk order. A call counts as a component call when it is
+/// a bare call whose name is not a built-in function or action
+/// (upstream isComponentCall: Comp node, not fn, not builtin, not
+/// reserved — upstream does not check the library, so an unknown
+/// component is stamped and consumes a number before materialize
+/// drops it). Callers stamp each
+/// expression object once; a fresh parse builds fresh expressions,
+/// while the incremental parser guards with its stamped set so a
+/// reused statement keeps its ids.
+void _stampComponentIds(Expr expr, String id, OpenUILibrary library) {
+  var n = 0;
+  void walk(Expr e) {
+    if (e is CallExpr) {
+      if (library.byName.containsKey(e.name) ||
+          (!builtinFunctionNames.contains(e.name) &&
+              !builtinActionNames.contains(e.name))) {
+        e.componentId = identical(e, expr) ? id : '$id.${n++}';
+      }
+      for (final arg in e.args) {
+        walk(arg);
+      }
+      return;
+    }
+    if (e is AtCallExpr) {
+      for (final arg in e.args) {
+        walk(arg);
+      }
+      return;
+    }
+    if (e is ActionListExpr) {
+      for (final item in e.items) {
+        walk(item);
+      }
+      return;
+    }
+    if (e is TernaryExpr) {
+      walk(e.cond);
+      walk(e.thenExpr);
+      walk(e.elseExpr);
+      return;
+    }
+    if (e is BinaryExpr) {
+      walk(e.left);
+      walk(e.right);
+      return;
+    }
+    if (e is UnaryExpr) {
+      walk(e.expr);
+      return;
+    }
+    if (e is ListExpr) {
+      for (final item in e.items) {
+        walk(item);
+      }
+      return;
+    }
+    if (e is ObjectExpr) {
+      for (final entry in e.entries) {
+        walk(entry.value);
+      }
+      return;
+    }
+    if (e is FieldAccessExpr) {
+      walk(e.base);
+      return;
+    }
+    if (e is IndexExpr) {
+      walk(e.base);
+      walk(e.index);
+      return;
+    }
+    if (e is QueryExpr) {
+      for (final arg in e.args) {
+        walk(arg);
+      }
+      return;
+    }
+    // Literal, Ref and Var: leaves.
+  }
+
+  walk(expr);
 }
 
 ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?> state = const {}, Map<String, Object?> queryData = const {}, bool streaming = false, Set<String> failedQueries = const {}}) {
@@ -2360,6 +2459,11 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
     } catch (_) {
       errors.add(OpenUIError('parse-failed', 'cannot parse statement $name'));
     }
+  }
+  // Stamp component calls with their componentId before evaluation,
+  // so every node built from these expressions carries its id.
+  for (final entry in statements.entries) {
+    _stampComponentIds(entry.value.expr, entry.key, library);
   }
   final graph = analyzeQueryGraph(statements, order);
   for (final cycle in graph.cycles) {
@@ -2832,6 +2936,11 @@ class IncrementalOpenUIParser {
   final List<String> _varNames = [];
   final List<OpenUIError> _parseErrors = [];
 
+  // Statement expressions already stamped with componentIds, by
+  // object identity (upstream stampedStatements WeakSet): a reused
+  // line keeps its ids, so streaming never renumbers.
+  final Set<Expr> _stampedExprs = {};
+
   // Evaluation state: one persistent evaluator, per-top-level
   // unresolved buckets (top level = a $variable, or the root), and
   // per-statement error entries (see _Evaluator.errorsByStatement).
@@ -3027,6 +3136,9 @@ class IncrementalOpenUIParser {
         final stack = _definitions.putIfAbsent(name, () => []);
         stack.add(_DefEntry(i, _Statement(name, lp.expr!)));
         _statements[name] = stack.last.stmt;
+        // Stamp once per expression object: a line the cache hands
+        // out again keeps the ids it was stamped with.
+        if (_stampedExprs.add(lp.expr!)) _stampComponentIds(lp.expr!, name, library);
         if (!_firstLine.containsKey(name)) {
           _firstLine[name] = i;
           _order.add(name);
