@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.20.0
+
+- Aligned with OpenUI Lang 1.2.0 (`@openuidev/lang-core` 1.2.0,
+  PR #1544; the general component library is unchanged from
+  `@openuidev/react-ui` 0.18.12 through 0.20.2, and the chart
+  change below comes from 0.20.3; cloud entry still excluded by
+  decision):
+  - `componentId`: every component call is stamped with its
+    position — the statement's own call takes the statement name
+    (`root`), an inline call takes `name.n` in pre-order walk
+    order — and the id travels with the built element, so an
+    inspect UI can point at a component. Unknown components are
+    stamped before materialize drops them, so they consume a
+    number like upstream.
+  - `dataSources()`: a new top-level function returning, per
+    component and prop, the queries it reads, the statements in
+    between (`via`), the `$variables` it uses, the argument as
+    written, and the components written in it. Static core only:
+    the live layer (each query's tool name and arguments,
+    loading state and result, each `$variable`'s value) is not
+    part of this API.
+  - `getQueryCall()`: `OpenUIController` now records the tool
+    name and arguments each Query was last evaluated with; the
+    call survives a failed fetch and is re-recorded on refetch,
+    and reads as null once the statement is no longer a Query
+    (deleted or redefined away).
+  - Expression serializer: a new `serializeExpr` prints any
+    expression back to source with parens preserved
+    (`a - (b - c)`, `-(a + b)`, `"a " + ($c ? "x" : "y")`),
+    and the output re-parses to the same meaning. Object keys
+    are unquoted only when they are valid identifiers.
+- Charts: missing values no longer draw as 0 (`@openuidev/react-ui`
+  0.20.3, PR #1772). A null, missing, NaN, empty or non-numeric
+  value leaves a gap in line/area/step charts, is skipped in
+  scatter, and reads "No data" in pie/radial/segmented legends and
+  in every chart's tooltip. A literal 0 still plots at 0. Data
+  with no rows at all shows "No data available" instead of an
+  empty plot.
+- Notes: React 0.20.0's breaking changes do not affect this
+  package (the removed `Pending`/`PendingLoader` props are
+  cloud-only). Lang 1.2.1's only change (`JSONSchemaDef.type`
+  accepting `string | string[]`) does not apply: this package has
+  no JSON Schema pipeline. `bindSource` is not ported either
+  (there is no DOM carrier for `data-openui-source`); the inspect
+  entry point is `componentId` + `dataSources()`.
+- `RendererContext.sliceData` now returns `List<double?>`
+  (nullable values, matching #1772); host implementations still
+  compile, but code that reads the result directly now sees
+  nullable values.
+- Known deviations from React: `toChartNumber` returns null for
+  hex strings like `"0x10"` (JS `Number()` parses them as 16);
+  everything else relevant (numeric strings, `""`, `"NaN"`,
+  `"Infinity"`, booleans) matches.
+
 ## 0.18.3
 
 - Aligned Tabs and Accordion with `@openuidev/react-ui` 0.18.10
