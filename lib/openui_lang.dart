@@ -1,4 +1,5 @@
 export 'src/charts/charts.dart';
+export 'src/core/data_sources.dart';
 export 'src/core/lang.dart';
 export 'src/core/library.dart';
 export 'src/core/registry.dart';

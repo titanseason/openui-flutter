@@ -248,6 +248,20 @@ class ParseResult {
   bool get hasRoot => root != null;
 }
 
+/// The program behind a [ParseResult]: its statement expressions and
+/// the library it was parsed against, attached at parse time through
+/// an [Expando] (upstream's `parsedStatements` WeakMap). Keyed by the
+/// result object, so the program is reclaimed with it. Null for
+/// results the parser did not return (e.g. constructed by hand).
+///
+/// This is the mechanism [dataSources] (see data_sources.dart) uses
+/// to recover the statements; it is not part of the evaluation API.
+({Map<String, Expr> statements, OpenUILibrary library})? parsedProgramOf(ParseResult result) =>
+    _parsedPrograms[result];
+
+final Expando<({Map<String, Expr> statements, OpenUILibrary library})> _parsedPrograms =
+    Expando('parsedPrograms');
+
 // ---------------- AST ----------------
 
 abstract class Expr {}
@@ -2510,7 +2524,12 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
   // After a complete parse, unresolved refs are real; during streaming
   // they are expected (forward references not yet arrived).
   final unresolvedList = streaming ? <String>[] : unresolved.toList();
-  return ParseResult(root: root, errors: errors, unresolved: unresolvedList, queries: evaluator.queries, mutations: evaluator.mutations);
+  final result = ParseResult(root: root, errors: errors, unresolved: unresolvedList, queries: evaluator.queries, mutations: evaluator.mutations);
+  _parsedPrograms[result] = (
+    statements: {for (final entry in statements.entries) entry.key: entry.value.expr},
+    library: library,
+  );
+  return result;
 }
 
 /// Text that starts an OpenUI Lang statement (`name =` or `$name =`).
@@ -2824,13 +2843,15 @@ class StreamingParser {
     if (_pending.trim().isEmpty) return stable;
     final displayText = complete.isEmpty ? autoCloseOpenUI(_pending) : '$complete\n${autoCloseOpenUI(_pending)}';
     final display = _display.parse(displayText, state: state, queryData: queryData, streaming: true, failedQueries: failedQueries);
-    return ParseResult(
+    final result = ParseResult(
       root: display.root,
       errors: display.errors,
       unresolved: display.unresolved,
       queries: stable.queries,
       mutations: stable.mutations,
     );
+    _parsedPrograms[result] = _display.parsedProgram;
+    return result;
   }
 
   ParseResult finish() {
@@ -2917,6 +2938,14 @@ class IncrementalOpenUIParser {
   static final _stmtRe = RegExp(r'^([A-Za-z_][A-Za-z0-9_]*|\$[A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*(.+)$');
 
   IncrementalStats get stats => IncrementalStats(parseCalls: _parseCalls, linesParsed: _linesParsed, freshEvaluations: _evaluator.freshEvaluations);
+
+  /// The program behind the parser's current result, for
+  /// [StreamingParser] to attach to its combined result (a fresh
+  /// [ParseResult] of its own — see [parsedProgramOf]).
+  ({Map<String, Expr> statements, OpenUILibrary library}) get parsedProgram => (
+        statements: {for (final entry in _statements.entries) entry.key: entry.value.expr},
+        library: library,
+      );
 
   var _parseCalls = 0;
   var _linesParsed = 0;
@@ -3078,7 +3107,12 @@ class IncrementalOpenUIParser {
       }
     }
     final unresolved = streaming ? <String>[] : _unresolvedBuckets.values.expand((s) => s).toSet().toList();
-    return ParseResult(root: rootNode, errors: errors, unresolved: unresolved, queries: List.of(_evaluator.queries), mutations: List.of(_evaluator.mutations));
+    final result = ParseResult(root: rootNode, errors: errors, unresolved: unresolved, queries: List.of(_evaluator.queries), mutations: List.of(_evaluator.mutations));
+    _parsedPrograms[result] = (
+      statements: {for (final entry in _statements.entries) entry.key: entry.value.expr},
+      library: library,
+    );
+    return result;
   }
 
   /// Reprocess raw lines from [prefix] onward: drop processed lines
