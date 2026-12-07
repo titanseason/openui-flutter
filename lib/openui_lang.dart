@@ -2,6 +2,7 @@ export 'src/charts/charts.dart';
 export 'src/core/lang.dart';
 export 'src/core/library.dart';
 export 'src/core/registry.dart';
+export 'src/core/serialize.dart';
 export 'src/runtime/controller.dart';
 export 'src/runtime/renderer.dart';
 export 'src/runtime/theme.dart';
