@@ -185,8 +185,9 @@ int _scatterDotAt(Offset pos, ScatterPlot plot, List<ScatterDot> dots) {
 /// width. Hovering a gap returns -1 (no segment).
 int _stackedSegmentAtX(
     double dx, double width, List<double?> values, double total) {
-  if (total <= 0 || values.isEmpty || width <= 0 || dx < 0 || dx > width)
+  if (total <= 0 || values.isEmpty || width <= 0 || dx < 0 || dx > width) {
     return -1;
+  }
   const pad = 4.0, gap = 2.0;
   // A missing value has no segment: the geometry counts rendered
   // segments only (React #1772), and the hit returns the

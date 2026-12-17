@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+// Kept on package:flutter/material.dart for Flutter < 3.47
+// compatibility (SDK floor 3.27.4); material_ui needs 3.47+.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
