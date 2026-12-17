@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.1
+
+- Charts: the 11 chart part files now use the URI form in their
+  part-of directives (`part of 'charts.dart';` instead of
+  `part of openui_charts;`), clearing the
+  `use_string_in_part_of_directives` lint pub.dev flagged.
+  No behavior change.
+
 ## 0.20.0
 
 - Aligned with OpenUI Lang 1.2.0 (`@openuidev/lang-core` 1.2.0,
