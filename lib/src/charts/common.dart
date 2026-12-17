@@ -1,4 +1,4 @@
-part of openui_charts;
+part of 'charts.dart';
 
 const _defaultPalette = [Colors.blue, Colors.green, Colors.orange, Colors.purple, Colors.teal, Colors.red];
 

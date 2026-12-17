@@ -1,4 +1,4 @@
-part of openui_charts;
+part of 'charts.dart';
 
 // ---------------- Tooltip (React parity: hover tooltip is on by
 // default for every chart type) ----------------

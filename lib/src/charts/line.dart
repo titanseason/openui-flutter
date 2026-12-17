@@ -1,4 +1,4 @@
-part of openui_charts;
+part of 'charts.dart';
 
 // ---------------- Line / area ----------------
 
