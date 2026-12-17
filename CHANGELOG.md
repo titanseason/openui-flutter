@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.2
+
+- Lint cleanup for the pub.dev score: braces on a multi-line if
+  in the chart tooltip hit test, and `deprecated_member_use`
+  ignores on the five `package:flutter/material.dart` imports.
+  The imports stay on `package:flutter/material.dart` on
+  purpose: `package:material_ui` needs Flutter 3.47+, and this
+  package's floor is 3.27.4. No behavior change.
+
 ## 0.20.1
 
 - Charts: the 11 chart part files now use the URI form in their
