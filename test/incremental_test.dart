@@ -19,7 +19,9 @@ void main() {
       final keys = v.keys.map((k) => '$k').toList()..sort();
       return '{${keys.map((k) => '$k=${serialize(v[k])}').join(',')}}';
     }
-    if (v is ActionValue) return 'Action(${v.name},[${v.args.map(serialize).join(',')}])';
+    if (v is ActionValue) {
+      return 'Action(${v.name},[${v.args.map(serialize).join(',')}])';
+    }
     if (v is QueryFailed) return 'QueryFailed(${v.tool})';
     if (isQueryLoading(v)) return 'queryLoading';
     return '$v';
@@ -27,25 +29,55 @@ void main() {
 
   void expectSameResult(ParseResult a, ParseResult b, String label) {
     expect(serialize(a.root), serialize(b.root), reason: '$label root');
-    final errorsA = a.errors.map((e) => '${e.code}:${e.message}').toList()..sort();
-    final errorsB = b.errors.map((e) => '${e.code}:${e.message}').toList()..sort();
+    final errorsA = a.errors.map((e) => '${e.code}:${e.message}').toList()
+      ..sort();
+    final errorsB = b.errors.map((e) => '${e.code}:${e.message}').toList()
+      ..sort();
     expect(errorsA, errorsB, reason: '$label errors');
-    expect(a.unresolved.toSet(), b.unresolved.toSet(), reason: '$label unresolved');
-    expect(a.queries.map((q) => '${q.statementName}:${q.tool}:${q.params}:${q.initial}').toSet(), b.queries.map((q) => '${q.statementName}:${q.tool}:${q.params}:${q.initial}').toSet(), reason: '$label queries');
-    expect(a.mutations.map((m) => '${m.statementName}:${m.tool}:${m.params}').toSet(), b.mutations.map((m) => '${m.statementName}:${m.tool}:${m.params}').toSet(), reason: '$label mutations');
+    expect(a.unresolved.toSet(), b.unresolved.toSet(),
+        reason: '$label unresolved');
+    expect(
+        a.queries
+            .map((q) => '${q.statementName}:${q.tool}:${q.params}:${q.initial}')
+            .toSet(),
+        b.queries
+            .map((q) => '${q.statementName}:${q.tool}:${q.params}:${q.initial}')
+            .toSet(),
+        reason: '$label queries');
+    expect(
+        a.mutations
+            .map((m) => '${m.statementName}:${m.tool}:${m.params}')
+            .toSet(),
+        b.mutations
+            .map((m) => '${m.statementName}:${m.tool}:${m.params}')
+            .toSet(),
+        reason: '$label mutations');
   }
 
   /// Feed [text] to a fresh incremental parser in [chunks] (each an
   /// increasing prefix length), then compare the final non-streaming
   /// result to a one-shot parse.
-  void expectIncrementalEqualsFull(String text, List<int> cutPoints, {OpenUILibrary? lib, Map<String, Object?> state = const {}, Map<String, Object?> queryData = const {}, Set<String> failedQueries = const {}}) {
+  void expectIncrementalEqualsFull(String text, List<int> cutPoints,
+      {OpenUILibrary? lib,
+      Map<String, Object?> state = const {},
+      Map<String, Object?> queryData = const {},
+      Set<String> failedQueries = const {}}) {
     final parser = IncrementalOpenUIParser(lib ?? library);
     ParseResult? last;
     for (final cut in cutPoints) {
-      last = parser.parse(text.substring(0, cut), state: state, queryData: queryData, streaming: true, failedQueries: failedQueries);
+      last = parser.parse(text.substring(0, cut),
+          state: state,
+          queryData: queryData,
+          streaming: true,
+          failedQueries: failedQueries);
     }
-    last = parser.parse(text, state: state, queryData: queryData, streaming: false, failedQueries: failedQueries);
-    final full = parseOpenUI(text, lib ?? library, state: state, queryData: queryData, failedQueries: failedQueries);
+    last = parser.parse(text,
+        state: state,
+        queryData: queryData,
+        streaming: false,
+        failedQueries: failedQueries);
+    final full = parseOpenUI(text, lib ?? library,
+        state: state, queryData: queryData, failedQueries: failedQueries);
     expectSameResult(last, full, 'incremental vs full');
   }
 
@@ -91,8 +123,10 @@ later = Text("text", "forward ref ok")
 ''';
 
   test('forward references and last-wins redefinition match', () {
-    expectIncrementalEqualsFull(forwardAndRedefine, lineCuts(forwardAndRedefine));
-    expectIncrementalEqualsFull(forwardAndRedefine, charCuts(forwardAndRedefine));
+    expectIncrementalEqualsFull(
+        forwardAndRedefine, lineCuts(forwardAndRedefine));
+    expectIncrementalEqualsFull(
+        forwardAndRedefine, charCuts(forwardAndRedefine));
   });
 
   const varsAndQueries = r'''
@@ -103,11 +137,16 @@ m = Mutation("save", {"city": $city})
 root = Stack([Text($greeting), TextContent(q.status)])
 ''';
 
-  test('variables, queries and mutations match, with and without query data', () {
+  test('variables, queries and mutations match, with and without query data',
+      () {
     expectIncrementalEqualsFull(varsAndQueries, lineCuts(varsAndQueries));
     expectIncrementalEqualsFull(varsAndQueries, fixedCuts(varsAndQueries, 5));
-    expectIncrementalEqualsFull(varsAndQueries, lineCuts(varsAndQueries), queryData: {'q': {'status': 'open'}});
-    expectIncrementalEqualsFull(varsAndQueries, lineCuts(varsAndQueries), failedQueries: {'q'});
+    expectIncrementalEqualsFull(varsAndQueries, lineCuts(varsAndQueries),
+        queryData: {
+          'q': {'status': 'open'}
+        });
+    expectIncrementalEqualsFull(varsAndQueries, lineCuts(varsAndQueries),
+        failedQueries: {'q'});
   });
 
   test('query data arriving mid-stream updates the result', () {
@@ -118,9 +157,18 @@ root = Stack([TextContent(q.status)])
     final parser = IncrementalOpenUIParser(library);
     final before = parser.parse(text, streaming: false);
     expect(serialize(before.root), contains('sunny'));
-    final after = parser.parse(text, queryData: {'q': {'status': 'open'}}, streaming: false);
+    final after = parser.parse(text,
+        queryData: {
+          'q': {'status': 'open'}
+        },
+        streaming: false);
     expect(serialize(after.root), contains('open'));
-    expectSameResult(after, parseOpenUI(text, library, queryData: {'q': {'status': 'open'}}), 'query data change');
+    expectSameResult(
+        after,
+        parseOpenUI(text, library, queryData: {
+          'q': {'status': 'open'}
+        }),
+        'query data change');
     // Line parses are reused across the data change.
     expect(parser.stats.linesParsed, 2);
   });
@@ -134,10 +182,12 @@ root = Stack([Text("text", $city)])
     final before = parser.parse(text, streaming: false);
     expect(serialize(before.root), contains('Tokyo'));
     final linesBefore = parser.stats.linesParsed;
-    final after = parser.parse(text, state: {'city': 'Osaka'}, streaming: false);
+    final after =
+        parser.parse(text, state: {'city': 'Osaka'}, streaming: false);
     expect(serialize(after.root), contains('Osaka'));
     expect(parser.stats.linesParsed, linesBefore);
-    expectSameResult(after, parseOpenUI(text, library, state: {'city': 'Osaka'}), 'state change');
+    expectSameResult(after,
+        parseOpenUI(text, library, state: {'city': 'Osaka'}), 'state change');
   });
 
   const errorsAndCycles = '''
@@ -238,17 +288,31 @@ q = Query("list_tools", {"x": 1}, "init")
       final parts = buffer.split('\n');
       final pending = parts.removeLast();
       final complete = parts.join('\n');
-      final displayText = pending.trim().isEmpty ? complete : (complete.isEmpty ? autoCloseOpenUI(pending) : '$complete\n${autoCloseOpenUI(pending)}');
-      final expectedDisplay = parseOpenUI(displayText, library, streaming: true);
-      expect(serialize(pushed.root), serialize(expectedDisplay.root), reason: 'display root at cut $cut');
-      expect(pushed.errors.map((e) => '${e.code}:${e.message}').toList()..sort(), expectedDisplay.errors.map((e) => '${e.code}:${e.message}').toList()..sort(), reason: 'display errors at cut $cut');
+      final displayText = pending.trim().isEmpty
+          ? complete
+          : (complete.isEmpty
+              ? autoCloseOpenUI(pending)
+              : '$complete\n${autoCloseOpenUI(pending)}');
+      final expectedDisplay =
+          parseOpenUI(displayText, library, streaming: true);
+      expect(serialize(pushed.root), serialize(expectedDisplay.root),
+          reason: 'display root at cut $cut');
+      expect(
+          pushed.errors.map((e) => '${e.code}:${e.message}').toList()..sort(),
+          expectedDisplay.errors.map((e) => '${e.code}:${e.message}').toList()
+            ..sort(),
+          reason: 'display errors at cut $cut');
       final expectedStable = parseOpenUI(complete, library, streaming: true);
-      expect(pushed.queries.map((q) => q.statementName).toSet(), expectedStable.queries.map((q) => q.statementName).toSet(), reason: 'stable queries at cut $cut');
+      expect(pushed.queries.map((q) => q.statementName).toSet(),
+          expectedStable.queries.map((q) => q.statementName).toSet(),
+          reason: 'stable queries at cut $cut');
     }
   });
 
   test('stats prove incrementality on a long program', () {
-    final lines = <String>['root = Stack([${List.generate(60, (i) => 's$i').join(', ')}])'];
+    final lines = <String>[
+      'root = Stack([${List.generate(60, (i) => 's$i').join(', ')}])'
+    ];
     for (var i = 0; i < 60; i++) {
       lines.add('s$i = Text("text", "item $i")');
     }

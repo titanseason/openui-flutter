@@ -9,26 +9,33 @@ void main() {
     final controller = OpenUIController(library: openUIStandardLibrary());
     controller.dispose();
     // Must return without touching the closed broadcast streams.
-    expect(await controller.runAction(const ActionValue('ToAssistant', ['hi'])), isTrue);
+    expect(await controller.runAction(const ActionValue('ToAssistant', ['hi'])),
+        isTrue);
   });
 
-  test('theme light/dark defaults differ and effectiveTheme falls back to light', () {
+  test(
+      'theme light/dark defaults differ and effectiveTheme falls back to light',
+      () {
     expect(OpenUIThemeData.light().colors.surface, Colors.white);
     expect(OpenUIThemeData.dark().colors.surface, isNot(Colors.white));
     expect(OpenUIThemeData.light().cardRadius, 12);
     final controller = OpenUIController(library: openUIStandardLibrary());
-    expect(controller.effectiveTheme.colors.surface, OpenUIThemeData.light().colors.surface);
-    expect(controller.effectiveTheme.chartPalette, OpenUIThemeData.light().chartPalette);
+    expect(controller.effectiveTheme.colors.surface,
+        OpenUIThemeData.light().colors.surface);
+    expect(controller.effectiveTheme.chartPalette,
+        OpenUIThemeData.light().chartPalette);
     controller.dispose();
   });
 
-  testWidgets('controller theme changes chart palette without changing data', (tester) async {
+  testWidgets('controller theme changes chart palette without changing data',
+      (tester) async {
     const program = '''
 root = BarChart(months, [rev])
 months = ["1月", "2月"]
 rev = Series("收入", [120, 145])
 ''';
-    final defaultController = OpenUIController(library: openUIStandardLibrary());
+    final defaultController =
+        OpenUIController(library: openUIStandardLibrary());
     defaultController.push(program);
     defaultController.finish();
     final redController = OpenUIController(
@@ -46,8 +53,11 @@ rev = Series("收入", [120, 145])
         home: Scaffold(
           body: Column(
             children: [
-              OpenUIRenderer(library: defaultController.library, controller: defaultController),
-              OpenUIRenderer(library: redController.library, controller: redController),
+              OpenUIRenderer(
+                  library: defaultController.library,
+                  controller: defaultController),
+              OpenUIRenderer(
+                  library: redController.library, controller: redController),
             ],
           ),
         ),
@@ -65,7 +75,8 @@ rev = Series("收入", [120, 145])
     redController.dispose();
   });
 
-  testWidgets("controller's formState updates after tapping a bound Chips item", (tester) async {
+  testWidgets("controller's formState updates after tapping a bound Chips item",
+      (tester) async {
     final controller = OpenUIController(library: openUIStandardLibrary());
     controller.push('''
 root = Stack([chips])
@@ -74,7 +85,9 @@ chips = Chips("city", "multiple", [ChipItem("beijing", "北京"), ChipItem("shan
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -102,7 +115,9 @@ tickets = Query("list_tickets", {})
     controller.dispose();
   });
 
-  testWidgets('controller mode uses the theme skeleton builder while a Query loads', (tester) async {
+  testWidgets(
+      'controller mode uses the theme skeleton builder while a Query loads',
+      (tester) async {
     final completer = Completer<Object?>();
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
@@ -120,7 +135,9 @@ tickets = Query("list_tickets", {})
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pump();
@@ -131,7 +148,9 @@ tickets = Query("list_tickets", {})
     controller.dispose();
   });
 
-  testWidgets('controller mode uses the theme error builder for an empty response', (tester) async {
+  testWidgets(
+      'controller mode uses the theme error builder for an empty response',
+      (tester) async {
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
       theme: OpenUIThemeData(
@@ -144,7 +163,9 @@ tickets = Query("list_tickets", {})
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -159,7 +180,9 @@ tickets = Query("list_tickets", {})
     controller.push('root = Button("点我", Action([@ToAssistant("hi")]))');
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pump();
@@ -169,7 +192,8 @@ tickets = Query("list_tickets", {})
     controller.dispose();
   });
 
-  testWidgets('controller mode wins over the old response parameter', (tester) async {
+  testWidgets('controller mode wins over the old response parameter',
+      (tester) async {
     final controller = OpenUIController(library: openUIStandardLibrary());
     controller.push('root = TextContent("控制器内容")');
     controller.finish();
@@ -190,7 +214,9 @@ tickets = Query("list_tickets", {})
     controller.dispose();
   });
 
-  testWidgets('typing into a bound Input in controller mode updates controller.formState and a \$variable display', (tester) async {
+  testWidgets(
+      'typing into a bound Input in controller mode updates controller.formState and a \$variable display',
+      (tester) async {
     final controller = OpenUIController(library: openUIStandardLibrary());
     controller.push('''
 root = Stack([inp, show])
@@ -200,7 +226,9 @@ show = TextContent("city=" + \$city)
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -211,7 +239,9 @@ show = TextContent("city=" + \$city)
     controller.dispose();
   });
 
-  testWidgets('typing into a bound TextArea in controller mode updates controller.formState and a \$variable display', (tester) async {
+  testWidgets(
+      'typing into a bound TextArea in controller mode updates controller.formState and a \$variable display',
+      (tester) async {
     final controller = OpenUIController(library: openUIStandardLibrary());
     controller.push('''
 root = Stack([area, show])
@@ -221,7 +251,9 @@ show = TextContent("note=" + \$note)
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -232,14 +264,18 @@ show = TextContent("note=" + \$note)
     controller.dispose();
   });
 
-  testWidgets('controller mode: a failed Query is not retried on rebuild, but an explicit @Run retries it', (tester) async {
+  testWidgets(
+      'controller mode: a failed Query is not retried on rebuild, but an explicit @Run retries it',
+      (tester) async {
     var calls = 0;
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
       toolProvider: (tool, params) async {
         calls++;
         if (calls == 1) throw StateError('boom');
-        return {'rows': [1, 2]};
+        return {
+          'rows': [1, 2]
+        };
       },
     );
     controller.push('''
@@ -251,7 +287,9 @@ btn = Button("重试", Action([@Run(tickets)]))
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -269,7 +307,9 @@ btn = Button("重试", Action([@Run(tickets)]))
     controller.dispose();
   });
 
-  testWidgets('controller mode: a failed Mutation stops the rest of an action list', (tester) async {
+  testWidgets(
+      'controller mode: a failed Mutation stops the rest of an action list',
+      (tester) async {
     final events = <ActionEvent>[];
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
@@ -284,7 +324,9 @@ bad = Mutation("bad_mut", {})
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -295,7 +337,8 @@ bad = Mutation("bad_mut", {})
     controller.dispose();
   });
 
-  testWidgets('controller mode: a successful Mutation refetches all queries', (tester) async {
+  testWidgets('controller mode: a successful Mutation refetches all queries',
+      (tester) async {
     var queryCalls = 0;
     var mutationCalls = 0;
     final events = <ActionEvent>[];
@@ -304,7 +347,9 @@ bad = Mutation("bad_mut", {})
       toolProvider: (tool, params) async {
         if (tool == 'list_tickets') {
           queryCalls++;
-          return {'rows': [1]};
+          return {
+            'rows': [1]
+          };
         }
         if (tool == 'retry') {
           mutationCalls++;
@@ -324,7 +369,9 @@ retry = Mutation("retry", {})
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();

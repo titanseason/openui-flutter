@@ -17,7 +17,8 @@ import 'package:flutter/material.dart';
 /// One skeleton bar per count, stacked vertically. Defaults follow the
 /// React host primitives: count 1, 16px bars, full width.
 class Skeleton extends StatelessWidget {
-  const Skeleton({this.count = 1, this.color, this.height, this.width, this.borderRadius});
+  const Skeleton(
+      {this.count = 1, this.color, this.height, this.width, this.borderRadius});
   final int count;
   final Color? color;
   final double? height;
@@ -34,7 +35,9 @@ class Skeleton extends StatelessWidget {
             height: height ?? 16,
             width: width ?? double.infinity,
             margin: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(color: barColor, borderRadius: BorderRadius.circular(borderRadius ?? 8)),
+            decoration: BoxDecoration(
+                color: barColor,
+                borderRadius: BorderRadius.circular(borderRadius ?? 8)),
           ),
       ],
     );
@@ -63,7 +66,9 @@ class TableSkeleton extends StatelessWidget {
                   child: Container(
                     height: 16,
                     margin: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(color: cellColor, borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(
+                        color: cellColor,
+                        borderRadius: BorderRadius.circular(8)),
                   ),
                 ),
             ],
@@ -77,7 +82,8 @@ class TableSkeleton extends StatelessWidget {
 /// otherwise does nothing. [title] is shown as a tooltip; [url] is
 /// carried for hosts that resolve the citation on tap.
 class Citation extends StatelessWidget {
-  const Citation({required this.index, required this.title, this.url, this.onTap});
+  const Citation(
+      {required this.index, required this.title, this.url, this.onTap});
   final int index;
   final String title;
   final String? url;
@@ -126,7 +132,8 @@ class Sources extends StatelessWidget {
                       item.faviconUrl!,
                       width: 16,
                       height: 16,
-                      errorBuilder: (context, error, stackTrace) => const SizedBox(width: 16, height: 16),
+                      errorBuilder: (context, error, stackTrace) =>
+                          const SizedBox(width: 16, height: 16),
                     ),
                   ),
                 Expanded(child: Text(item.title)),

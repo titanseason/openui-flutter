@@ -8,10 +8,13 @@ import 'package:openui_lang/openui_lang.dart';
 // Accordion.test.tsx + Accordion.ssr.test.tsx (PR #862, issue #861)
 // cases, driven through the renderer's controller streaming plumbing.
 void main() {
-  Future<void> pumpController(WidgetTester tester, OpenUIController controller) async {
+  Future<void> pumpController(
+      WidgetTester tester, OpenUIController controller) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pump();
@@ -25,7 +28,8 @@ void main() {
   }
 
   group('Tabs (React 0.18.10 #820)', () {
-    testWidgets('selects the first tab when the whole program renders at once', (tester) async {
+    testWidgets('selects the first tab when the whole program renders at once',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -45,7 +49,9 @@ t2 = TabItem("two", "二", [TextContent("内容二")])
       expect(find.text('内容二').hitTestable(), findsNothing);
     });
 
-    testWidgets('selects the first tab when a stream delivers every tab in one chunk', (tester) async {
+    testWidgets(
+        'selects the first tab when a stream delivers every tab in one chunk',
+        (tester) async {
       final controller = OpenUIController(library: openUIStandardLibrary());
       controller.push('''
 root = Tabs([t1, t2])
@@ -58,7 +64,8 @@ t2 = TabItem("two", "二", [TextContent("内容二")])
       controller.dispose();
     });
 
-    testWidgets('follows the tab the model is writing into while streaming', (tester) async {
+    testWidgets('follows the tab the model is writing into while streaming',
+        (tester) async {
       final controller = OpenUIController(library: openUIStandardLibrary());
       controller.push('''
 root = Tabs([t1, t2])
@@ -78,7 +85,8 @@ root = Tabs([t1, t2, t3])
       controller.dispose();
     });
 
-    testWidgets('stays put when another tab grows after streaming ends', (tester) async {
+    testWidgets('stays put when another tab grows after streaming ends',
+        (tester) async {
       final queryResult = Completer<Object?>();
       final controller = OpenUIController(
         library: openUIStandardLibrary(),
@@ -110,7 +118,8 @@ q = Query("get_rows", {}, {"rows": []})
       controller.dispose();
     });
 
-    testWidgets('a user tap overrides auto-follow while streaming', (tester) async {
+    testWidgets('a user tap overrides auto-follow while streaming',
+        (tester) async {
       final controller = OpenUIController(library: openUIStandardLibrary());
       controller.push('''
 root = Tabs([t1, t2])
@@ -134,7 +143,8 @@ root = Tabs([t1, t2, t3])
   });
 
   group('Accordion (React 0.18.10 #862)', () {
-    testWidgets('opens the first item when it mounts with every item present', (tester) async {
+    testWidgets('opens the first item when it mounts with every item present',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -177,7 +187,9 @@ root = Accordion([a1, a2])
       controller.dispose();
     });
 
-    testWidgets('keeps the newest item open while its value is still streaming in', (tester) async {
+    testWidgets(
+        'keeps the newest item open while its value is still streaming in',
+        (tester) async {
       final controller = OpenUIController(library: openUIStandardLibrary());
       await pumpController(tester, controller);
       controller.push('''
@@ -193,7 +205,8 @@ root = Accordion([a1, a2])
       expect(find.text('Banana content'), findsOneWidget);
 
       // Only the value streams in; the item count is unchanged.
-      controller.push('a2 = AccordionItem("banana", "Banana", [TextContent("Banana content")])\n');
+      controller.push(
+          'a2 = AccordionItem("banana", "Banana", [TextContent("Banana content")])\n');
       await tester.pumpAndSettle();
       expect(find.text('Banana content'), findsOneWidget);
       expect(find.text('Apple content'), findsNothing);
@@ -224,7 +237,8 @@ a3 = AccordionItem("three", "第三节", [TextContent("内容三")])
       expect(find.text('内容三'), findsNothing);
     });
 
-    testWidgets('a user tap overrides auto-open as items stream in', (tester) async {
+    testWidgets('a user tap overrides auto-open as items stream in',
+        (tester) async {
       final controller = OpenUIController(library: openUIStandardLibrary());
       controller.push('''
 a1 = AccordionItem("apple", "Apple", [TextContent("Apple content")])

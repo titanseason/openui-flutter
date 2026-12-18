@@ -46,19 +46,28 @@ String serializeExpr(Expr expr) {
     if (value is bool) return value ? 'true' : 'false';
     if (value is num) return value.toString();
     if (value is String) return jsonEncode(value);
-    throw ArgumentError('cannot serialize literal of type ${value.runtimeType}');
+    throw ArgumentError(
+        'cannot serialize literal of type ${value.runtimeType}');
   }
   if (expr is RefExpr) return expr.name;
   if (expr is VarExpr) return '\$${expr.name}';
   if (expr is FieldAccessExpr) return '${_operand(expr.base, 9)}.${expr.field}';
-  if (expr is IndexExpr) return '${_operand(expr.base, 9)}[${serializeExpr(expr.index)}]';
+  if (expr is IndexExpr) {
+    return '${_operand(expr.base, 9)}[${serializeExpr(expr.index)}]';
+  }
   if (expr is ListExpr) return '[${expr.items.map(serializeExpr).join(', ')}]';
   if (expr is ObjectExpr) {
     return '{${expr.entries.map((e) => '${_objectKey(e.key)}: ${serializeExpr(e.value)}').join(', ')}}';
   }
-  if (expr is CallExpr) return '${expr.name}(${expr.args.map(serializeExpr).join(', ')})';
-  if (expr is AtCallExpr) return '@${expr.name}(${expr.args.map(serializeExpr).join(', ')})';
-  if (expr is ActionListExpr) return 'Action([${expr.items.map(serializeExpr).join(', ')}])';
+  if (expr is CallExpr) {
+    return '${expr.name}(${expr.args.map(serializeExpr).join(', ')})';
+  }
+  if (expr is AtCallExpr) {
+    return '@${expr.name}(${expr.args.map(serializeExpr).join(', ')})';
+  }
+  if (expr is ActionListExpr) {
+    return 'Action([${expr.items.map(serializeExpr).join(', ')}])';
+  }
   if (expr is TernaryExpr) {
     return '${_operand(expr.cond, 2)} ? ${_operand(expr.thenExpr, 2)} : ${_operand(expr.elseExpr, 2)}';
   }

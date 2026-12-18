@@ -22,21 +22,81 @@ void main() {
     final general = openUIStandardLibrary();
     expect(general.root, 'Stack');
     expect(general.components.length, 82);
-    for (final name in ['FollowUpBlock', 'FollowUpItem', 'SectionBlock', 'SectionItem']) {
-      expect(general.byName[name], isNull, reason: '$name was removed with the chat module');
+    for (final name in [
+      'FollowUpBlock',
+      'FollowUpItem',
+      'SectionBlock',
+      'SectionItem'
+    ]) {
+      expect(general.byName[name], isNull,
+          reason: '$name was removed with the chat module');
     }
     for (final name in ['Stack', 'Modal']) {
-      expect(general.byName[name], isNotNull, reason: '$name must be in the general library');
+      expect(general.byName[name], isNotNull,
+          reason: '$name must be in the general library');
     }
     final names = general.components.map((c) => c.name).toList();
     expect(names.length, 82);
     for (final name in [
-      'Accordion', 'AccordionItem', 'Steps', 'StepsItem', 'Carousel', 'Separator', 'Modal',
-      'Text', 'BoldText', 'TextCallout', 'ImageBlock', 'ImageGallery', 'ImageText', 'ImageTextLarge', 'IconText', 'CodeBlock', 'InlineHeader', 'Icon',
-      'EditableTable', 'AreaChart', 'RadarChart', 'HorizontalBarChart', 'RadialChart', 'SingleStackedBarChart', 'ScatterChart', 'ScatterSeries', 'Point', 'TagBlock', 'Tag', 'EntityList', 'MetricIndicatorInline', 'MetricIndicatorWithStrikethrough',
-      'FormControl', 'Label', 'TextArea', 'DatePicker', 'Slider', 'CheckBoxGroup', 'CheckBoxItem', 'RadioGroup', 'RadioItem', 'SwitchGroup', 'SwitchItem', 'OptionCards', 'OptionCard',
-      'Buttons', 'IconButton', 'ListBlock', 'ListItem',
-      'SnippetCardBlock', 'SnippetCardItem', 'OverviewCardBlock', 'OverviewCardItem', 'ContextCardBlock', 'ContextCardItem', 'CompositeCardBlock', 'CompositeCardItem', 'VisualCardBlock', 'VisualCardItem',
+      'Accordion',
+      'AccordionItem',
+      'Steps',
+      'StepsItem',
+      'Carousel',
+      'Separator',
+      'Modal',
+      'Text',
+      'BoldText',
+      'TextCallout',
+      'ImageBlock',
+      'ImageGallery',
+      'ImageText',
+      'ImageTextLarge',
+      'IconText',
+      'CodeBlock',
+      'InlineHeader',
+      'Icon',
+      'EditableTable',
+      'AreaChart',
+      'RadarChart',
+      'HorizontalBarChart',
+      'RadialChart',
+      'SingleStackedBarChart',
+      'ScatterChart',
+      'ScatterSeries',
+      'Point',
+      'TagBlock',
+      'Tag',
+      'EntityList',
+      'MetricIndicatorInline',
+      'MetricIndicatorWithStrikethrough',
+      'FormControl',
+      'Label',
+      'TextArea',
+      'DatePicker',
+      'Slider',
+      'CheckBoxGroup',
+      'CheckBoxItem',
+      'RadioGroup',
+      'RadioItem',
+      'SwitchGroup',
+      'SwitchItem',
+      'OptionCards',
+      'OptionCard',
+      'Buttons',
+      'IconButton',
+      'ListBlock',
+      'ListItem',
+      'SnippetCardBlock',
+      'SnippetCardItem',
+      'OverviewCardBlock',
+      'OverviewCardItem',
+      'ContextCardBlock',
+      'ContextCardItem',
+      'CompositeCardBlock',
+      'CompositeCardItem',
+      'VisualCardBlock',
+      'VisualCardItem',
     ]) {
       expect(names, contains(name), reason: 'missing $name');
     }
@@ -92,19 +152,69 @@ void main() {
       'h5 = VisualCardBlock([VisualCardItem(BoldText("text", "视觉体"), null, null, Tag("视觉标")), VisualCardItem(BoldText("text", "视觉体二"), null, null, Tag("视觉标二"))])',
     ];
     final ids = snippets.map((s) => s.split(' = ').first).toList();
-    final program = 'root = Stack([${ids.join(', ')}])\n${snippets.join('\n')}\n';
+    final program =
+        'root = Stack([${ids.join(', ')}])\n${snippets.join('\n')}\n';
     final r = parseOpenUI(program, library);
     expect(r.errors, isEmpty, reason: r.errors.toString());
     expect(r.root, isNotNull);
     final found = <String>{};
     _collect(r.root!, found);
     for (final name in [
-      'Accordion', 'AccordionItem', 'Steps', 'StepsItem', 'Carousel', 'Separator', 'Modal',
-      'Text', 'BoldText', 'TextCallout', 'ImageBlock', 'ImageGallery', 'ImageText', 'ImageTextLarge', 'IconText', 'CodeBlock', 'InlineHeader', 'Icon',
-      'EditableTable', 'AreaChart', 'RadarChart', 'HorizontalBarChart', 'RadialChart', 'SingleStackedBarChart', 'ScatterChart', 'ScatterSeries', 'Point', 'TagBlock', 'Tag', 'EntityList', 'MetricIndicatorInline', 'MetricIndicatorWithStrikethrough',
-      'FormControl', 'Label', 'TextArea', 'DatePicker', 'Slider', 'CheckBoxGroup', 'RadioGroup', 'SwitchGroup', 'OptionCards',
-      'Buttons', 'IconButton', 'ListBlock', 'ListItem',
-      'SnippetCardBlock', 'SnippetCardItem', 'OverviewCardBlock', 'OverviewCardItem', 'ContextCardBlock', 'ContextCardItem', 'CompositeCardBlock', 'CompositeCardItem', 'VisualCardBlock', 'VisualCardItem',
+      'Accordion',
+      'AccordionItem',
+      'Steps',
+      'StepsItem',
+      'Carousel',
+      'Separator',
+      'Modal',
+      'Text',
+      'BoldText',
+      'TextCallout',
+      'ImageBlock',
+      'ImageGallery',
+      'ImageText',
+      'ImageTextLarge',
+      'IconText',
+      'CodeBlock',
+      'InlineHeader',
+      'Icon',
+      'EditableTable',
+      'AreaChart',
+      'RadarChart',
+      'HorizontalBarChart',
+      'RadialChart',
+      'SingleStackedBarChart',
+      'ScatterChart',
+      'ScatterSeries',
+      'Point',
+      'TagBlock',
+      'Tag',
+      'EntityList',
+      'MetricIndicatorInline',
+      'MetricIndicatorWithStrikethrough',
+      'FormControl',
+      'Label',
+      'TextArea',
+      'DatePicker',
+      'Slider',
+      'CheckBoxGroup',
+      'RadioGroup',
+      'SwitchGroup',
+      'OptionCards',
+      'Buttons',
+      'IconButton',
+      'ListBlock',
+      'ListItem',
+      'SnippetCardBlock',
+      'SnippetCardItem',
+      'OverviewCardBlock',
+      'OverviewCardItem',
+      'ContextCardBlock',
+      'ContextCardItem',
+      'CompositeCardBlock',
+      'CompositeCardItem',
+      'VisualCardBlock',
+      'VisualCardItem',
     ]) {
       expect(found, contains(name), reason: 'not in tree: $name');
     }
@@ -133,12 +243,22 @@ head = InlineHeader("行内标题")
       ),
     );
     await tester.pumpAndSettle();
-    for (final text in ['折叠标题', '第一步', '弹窗标题', '普通文本', '加粗文本', '注意内容', 'print(1)', '行内标题']) {
+    for (final text in [
+      '折叠标题',
+      '第一步',
+      '弹窗标题',
+      '普通文本',
+      '加粗文本',
+      '注意内容',
+      'print(1)',
+      '行内标题'
+    ]) {
       expect(find.text(text), findsWidgets);
     }
   });
 
-  testWidgets('charts, tags, metrics and composite cards render', (tester) async {
+  testWidgets('charts, tags, metrics and composite cards render',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -170,7 +290,8 @@ btns = Buttons([Button("点我", @ToAssistant("hi"))])
     }
   });
 
-  testWidgets('form groups render and radio selection writes state', (tester) async {
+  testWidgets('form groups render and radio selection writes state',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -195,7 +316,17 @@ cards = OptionCards("oc", "single", [OptionCard("a", "卡片a", "描述")])
       ),
     );
     await tester.pumpAndSettle();
-    for (final text in ['姓名', '提示', '字段标签', '未选择', '音量: 50', '多选a', '单选a', '开关a', '卡片a']) {
+    for (final text in [
+      '姓名',
+      '提示',
+      '字段标签',
+      '未选择',
+      '音量: 50',
+      '多选a',
+      '单选a',
+      '开关a',
+      '卡片a'
+    ]) {
       expect(find.text(text), findsWidgets);
     }
     await tester.tap(find.text('单选a'));

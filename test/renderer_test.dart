@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openui_lang/openui_lang.dart';
 
 void main() {
-  testWidgets('renders card header, chart and button; button dispatches action', (tester) async {
+  testWidgets('renders card header, chart and button; button dispatches action',
+      (tester) async {
     ActionEvent? seen;
     await tester.pumpWidget(
       MaterialApp(

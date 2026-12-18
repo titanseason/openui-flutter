@@ -23,7 +23,8 @@ import 'theme.dart';
 IconData? _iconFromProp(Object? value) {
   if (value is String) return iconByName(value);
   if (value is ElementNode && value.component == 'Icon') {
-    return iconByName(value.stringOf('name'), value.props['category'] is String ? value.stringOf('category') : null);
+    return iconByName(value.stringOf('name'),
+        value.props['category'] is String ? value.stringOf('category') : null);
   }
   return null;
 }
@@ -87,6 +88,7 @@ class OpenUIRenderer extends StatefulWidget {
   final bool isStreaming;
   final void Function(ActionEvent)? onAction;
   final void Function(Map<String, Object?>)? onStateUpdate;
+
   /// Initial form state, read once at mount; later changes to the
   /// map passed here are ignored (standard initial* semantics).
   /// In controller mode the controller owns state and this is
@@ -180,11 +182,17 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
   double _lastThemeCardRadius = -1;
   List<Color>? _lastThemePalette;
   WidgetBuilder? _lastThemeSkeletonBuilder;
-  Widget Function(BuildContext context, OpenUIError error)? _lastThemeErrorBuilder;
+  Widget Function(BuildContext context, OpenUIError error)?
+      _lastThemeErrorBuilder;
   var _lastStreaming = false;
 
   String _libraryFingerprint(OpenUILibrary library) {
-    return [library.root, ...library.components.map((c) => c.name), ...library.functions.map((f) => f.name), ...library.actions.map((a) => a.name)].join('|');
+    return [
+      library.root,
+      ...library.components.map((c) => c.name),
+      ...library.functions.map((f) => f.name),
+      ...library.actions.map((a) => a.name)
+    ].join('|');
   }
 
   /// Element-wise palette equality: lists have no value equality,
@@ -205,7 +213,8 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
       _seenStreaming = true;
       return;
     }
-    final key = '${result.root?.statementId}|${result.root?.component}|${result.errors.map((e) => '${e.code}:${e.message}').join(',')}';
+    final key =
+        '${result.root?.statementId}|${result.root?.component}|${result.errors.map((e) => '${e.code}:${e.message}').join(',')}';
     if (_seenStreaming) {
       // Streaming just ended: fire even if the key matches a
       // previous parse, because this is a new completion.
@@ -258,12 +267,17 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
   }
 
   bool get _controllerMode => widget.controller != null;
-  bool get _effectiveStreaming => _controllerMode ? widget.controller!.isStreaming : widget.isStreaming;
-  OpenUIThemeData get _theme => widget.controller?.effectiveTheme ?? OpenUIThemeData.light();
+  bool get _effectiveStreaming =>
+      _controllerMode ? widget.controller!.isStreaming : widget.isStreaming;
+  OpenUIThemeData get _theme =>
+      widget.controller?.effectiveTheme ?? OpenUIThemeData.light();
 
   /// Chart chrome from the theme: axis text from textMuted, grid
   /// from grid, borders from border.
-  ChartColors get _chartColors => ChartColors(axisText: _theme.colors.textMuted, grid: _theme.colors.grid, border: _theme.colors.border);
+  ChartColors get _chartColors => ChartColors(
+      axisText: _theme.colors.textMuted,
+      grid: _theme.colors.grid,
+      border: _theme.colors.border);
 
   // RendererContext: built-in builders run through this facade,
   // never through the state's private fields directly.
@@ -286,6 +300,7 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     // already rebuild through _setValue; re-touching is a no-op.
     if (_touchedFields.add(key) && mounted) setState(() {});
   }
+
   @override
   bool isTouched(String key) => _touchedFields.contains(key);
 
@@ -306,6 +321,7 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
       }
     }
   }
+
   @override
   bool hasCustomBuilder(String component) =>
       _effectiveRegistry?.lookup(component) != null;
@@ -364,8 +380,11 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
 
   bool _stateHas(String key) {
     _stateReads++;
-    return _controllerMode ? widget.controller!.hasFormValue(key) : _state.containsKey(key);
+    return _controllerMode
+        ? widget.controller!.hasFormValue(key)
+        : _state.containsKey(key);
   }
+
   void _setValue(String key, Object? value) {
     // Every setValue call originates from a widget interaction
     // (onChanged handlers, Save Changes): it is the real-touch
@@ -396,12 +415,19 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     var added = false;
     for (final req in requests) {
       final key = _paramsKey(req.params);
-      if (_queryData.containsKey(req.statementName) && _queryParams[req.statementName] == key) continue;
+      if (_queryData.containsKey(req.statementName) &&
+          _queryParams[req.statementName] == key) {
+        continue;
+      }
       if (_fetchingParams[req.statementName] == key) continue;
       // A failed fetch is not retried on every build; only an explicit
       // @Run refetch (which clears _failedParams) retries it.
       if (_failedParams[req.statementName] == key) continue;
-      if (_pendingFetches.any((p) => p.statementName == req.statementName && _paramsKey(p.params) == key)) continue;
+      if (_pendingFetches.any((p) =>
+          p.statementName == req.statementName &&
+          _paramsKey(p.params) == key)) {
+        continue;
+      }
       _pendingFetches.add(req);
       added = true;
     }
@@ -482,7 +508,8 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     switch (action.name) {
       case 'Set':
         if (action.args.isNotEmpty && action.args.first is String) {
-          _updateState(action.args.first as String, action.args.length > 1 ? action.args[1] : null);
+          _updateState(action.args.first as String,
+              action.args.length > 1 ? action.args[1] : null);
         }
         widget.onAction?.call(ActionEvent('set', action.args, Map.of(_state)));
         return true;
@@ -496,7 +523,8 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
           }
         });
         widget.onStateUpdate?.call(Map.of(_state));
-        widget.onAction?.call(ActionEvent('reset', action.args, Map.of(_state)));
+        widget.onAction
+            ?.call(ActionEvent('reset', action.args, Map.of(_state)));
         return true;
       case 'Run':
         if (action.args.isEmpty || action.args.first is! String) return true;
@@ -507,16 +535,19 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
         }
         if (mutation != null) {
           final provider = widget.toolProvider;
-          widget.onAction?.call(ActionEvent('run', action.args, Map.of(_state)));
+          widget.onAction
+              ?.call(ActionEvent('run', action.args, Map.of(_state)));
           if (provider == null) return true;
           try {
             final result = await provider(mutation.tool, mutation.params);
-            widget.onAction?.call(ActionEvent('mutationResult', [mutation.tool, result], Map.of(_state)));
+            widget.onAction?.call(ActionEvent(
+                'mutationResult', [mutation.tool, result], Map.of(_state)));
             _refetchAllQueries();
             return true;
           } catch (e) {
             widget.onToolError?.call(mutation.tool, e);
-            widget.onAction?.call(ActionEvent('mutationError', [mutation.tool, '$e'], Map.of(_state)));
+            widget.onAction?.call(ActionEvent(
+                'mutationError', [mutation.tool, '$e'], Map.of(_state)));
             return false;
           }
         }
@@ -533,19 +564,23 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
           // Rebuild immediately so the query shows its loading
           // state instead of stale data until the fetch completes.
           if (mounted) setState(() {});
-          widget.onAction?.call(ActionEvent('run', action.args, Map.of(_state)));
+          widget.onAction
+              ?.call(ActionEvent('run', action.args, Map.of(_state)));
           return true;
         }
         widget.onAction?.call(ActionEvent('run', action.args, Map.of(_state)));
         return true;
       case 'ToAssistant':
-        widget.onAction?.call(ActionEvent('toAssistant', action.args, Map.of(_state)));
+        widget.onAction
+            ?.call(ActionEvent('toAssistant', action.args, Map.of(_state)));
         return true;
       case 'OpenUrl':
-        widget.onAction?.call(ActionEvent('openUrl', action.args, Map.of(_state)));
+        widget.onAction
+            ?.call(ActionEvent('openUrl', action.args, Map.of(_state)));
         return true;
       default:
-        widget.onAction?.call(ActionEvent(action.name, action.args, Map.of(_state)));
+        widget.onAction
+            ?.call(ActionEvent(action.name, action.args, Map.of(_state)));
         return true;
     }
   }
@@ -562,7 +597,8 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
       streaming = widget.controller!.isStreaming;
     } else {
       final fingerprint = _libraryFingerprint(widget.library);
-      if (_incrementalParser == null || fingerprint != _incrementalFingerprint) {
+      if (_incrementalParser == null ||
+          fingerprint != _incrementalFingerprint) {
         _incrementalParser = IncrementalOpenUIParser(widget.library);
         _incrementalFingerprint = fingerprint;
         // A new parser means all-new node identities; drop the cache
@@ -584,8 +620,15 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     _maybeFireParseCallbacks(result, streaming);
     final root = result.root;
     if (root == null) {
-      if (streaming) return _theme.skeletonBuilder != null ? _theme.skeletonBuilder!(context) : const _Skeleton();
-      if (_theme.errorBuilder != null) return _theme.errorBuilder!(context, const OpenUIError('no-root', '暂无可显示的界面'));
+      if (streaming) {
+        return _theme.skeletonBuilder != null
+            ? _theme.skeletonBuilder!(context)
+            : const _Skeleton();
+      }
+      if (_theme.errorBuilder != null) {
+        return _theme.errorBuilder!(
+            context, const OpenUIError('no-root', '暂无可显示的界面'));
+      }
       return const Text('暂无可显示的界面');
     }
     // Memoization invalidation, before any _buildNode call: theme
@@ -653,9 +696,14 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
 
   Widget _cardItemCard(List<Widget> children) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_theme.cardRadius)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_theme.cardRadius)),
       margin: const EdgeInsets.all(4),
-      child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+      child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children)),
     );
   }
 
@@ -673,21 +721,31 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     // SnippetCardBlock is grid-only in React; the mapper records a
     // type-mismatch for a carousel layout and falls back to grid.
     final layout = node.stringOf('layout', 'grid');
-    final effectiveLayout = node.component == 'SnippetCardBlock' && layout == 'carousel' ? 'grid' : layout;
+    final effectiveLayout =
+        node.component == 'SnippetCardBlock' && layout == 'carousel'
+            ? 'grid'
+            : layout;
     final gap = _cardGap(node);
     final items = [for (final c in node.nodesOf('items')) _buildNode(c)];
     final Widget content;
     if (effectiveLayout == 'carousel') {
       content = SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final w in items) Padding(padding: EdgeInsets.only(right: gap), child: SizedBox(width: 280, child: w))]),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final w in items)
+            Padding(
+                padding: EdgeInsets.only(right: gap),
+                child: SizedBox(width: 280, child: w))
+        ]),
       );
     } else {
       content = _cardGrid(items, gap, node.props['responsive'] != false);
     }
-    final Widget block = Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: content);
+    final Widget block = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6), child: content);
     if (node.props['action'] != null) {
-      return InkWell(onTap: () => _dispatch(node.props['action']), child: block);
+      return InkWell(
+          onTap: () => _dispatch(node.props['action']), child: block);
     }
     return block;
   }
@@ -704,14 +762,20 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         if (!width.isFinite) {
-          return Wrap(spacing: gap, runSpacing: gap, children: [for (final w in items) SizedBox(width: 280, child: w)]);
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            for (final w in items) SizedBox(width: 280, child: w)
+          ]);
         }
         if (responsive && width < 480) {
-          return Wrap(spacing: gap, runSpacing: gap, children: [for (final w in items) SizedBox(width: width, child: w)]);
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            for (final w in items) SizedBox(width: width, child: w)
+          ]);
         }
         if (responsive && width < 768) {
           final colWidth = (width - gap) / 2;
-          return Wrap(spacing: gap, runSpacing: gap, children: [for (final w in items) SizedBox(width: colWidth, child: w)]);
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            for (final w in items) SizedBox(width: colWidth, child: w)
+          ]);
         }
         final rows = _rowConfiguration(items.length, 3);
         final rowWidgets = <Widget>[];
@@ -736,7 +800,8 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
           if (i > 0) spaced.add(SizedBox(height: gap));
           spaced.add(rowWidgets[i]);
         }
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced);
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced);
       },
     );
   }
@@ -769,26 +834,38 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
   /// text stays readable; bgImageAlt (when given) is the image's
   /// semantic label, as React's img alt.
   Widget _bgCardItem(ElementNode node, Widget content) {
-    final bgImage = node.props['bgImageSrc'] is String ? node.stringOf('bgImageSrc') : null;
-    final bgAlt = node.props['bgImageAlt'] is String ? node.stringOf('bgImageAlt') : null;
+    final bgImage =
+        node.props['bgImageSrc'] is String ? node.stringOf('bgImageSrc') : null;
+    final bgAlt =
+        node.props['bgImageAlt'] is String ? node.stringOf('bgImageAlt') : null;
     final gray = node.stringOf('bgColor') == 'gray';
     if (bgImage == null) {
       return Card(
         color: gray ? Colors.grey.shade200 : null,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_theme.cardRadius)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_theme.cardRadius)),
         margin: const EdgeInsets.all(4),
         child: Padding(padding: const EdgeInsets.all(12), child: content),
       );
     }
-    final image = Image.network(bgImage, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => const SizedBox.shrink());
+    final image = Image.network(bgImage,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink());
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_theme.cardRadius)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_theme.cardRadius)),
       margin: const EdgeInsets.all(4),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Positioned.fill(child: bgAlt != null ? Semantics(label: bgAlt, child: image) : image),
-          Container(color: Colors.white.withValues(alpha: 0.75), padding: const EdgeInsets.all(12), child: content),
+          Positioned.fill(
+              child: bgAlt != null
+                  ? Semantics(label: bgAlt, child: image)
+                  : image),
+          Container(
+              color: Colors.white.withValues(alpha: 0.75),
+              padding: const EdgeInsets.all(12),
+              child: content),
         ],
       ),
     );
@@ -808,9 +885,16 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     // A Query NULL stays null instead of becoming 0 (React #1772:
     // `toChartNumber`); a slice with no value is missing.
     final values = _numbersNullable(node.props['values']);
-    if (values.isNotEmpty) return (labels: _strings(node.props['labels']), values: values);
-    final slices = [for (final n in node.nodesOf('labels')) if (n.component == 'Slice') n];
-    if (slices.isEmpty) return (labels: _strings(node.props['labels']), values: values);
+    if (values.isNotEmpty) {
+      return (labels: _strings(node.props['labels']), values: values);
+    }
+    final slices = [
+      for (final n in node.nodesOf('labels'))
+        if (n.component == 'Slice') n
+    ];
+    if (slices.isEmpty) {
+      return (labels: _strings(node.props['labels']), values: values);
+    }
     return (
       labels: [for (final s in slices) s.stringOf('category')],
       values: [for (final s in slices) toChartNumber(s.props['value'])],
@@ -832,14 +916,19 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
         }
       } else if (item is ElementNode) {
         out.add(item);
-      } else if (item is Map && item['category'] is String && item['values'] is List) {
-        out.add(ElementNode('Series', {
-          'category': item['category'] as String,
-          // Missing values stay in place (null), so positions
-          // still line up with the categories (React #1772);
-          // _seriesValues converts them downstream.
-          'values': List.of(item['values'] as List),
-        }, ''));
+      } else if (item is Map &&
+          item['category'] is String &&
+          item['values'] is List) {
+        out.add(ElementNode(
+            'Series',
+            {
+              'category': item['category'] as String,
+              // Missing values stay in place (null), so positions
+              // still line up with the categories (React #1772);
+              // _seriesValues converts them downstream.
+              'values': List.of(item['values'] as List),
+            },
+            ''));
       }
     }
 
@@ -859,7 +948,9 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
         }
       } else if (item is ElementNode) {
         out.add(item);
-      } else if (item is Map && item.containsKey('x') && item.containsKey('y')) {
+      } else if (item is Map &&
+          item.containsKey('x') &&
+          item.containsKey('y')) {
         // The keys exist but the coordinates may be missing or
         // non-numeric: the point stays in place and
         // computeScatterLayout leaves it out (React #1772), so
@@ -886,11 +977,17 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
           add(e);
         }
       } else if (item is ElementNode) {
-        final name = item.props['name'] is String ? item.stringOf('name') : (item.props['label'] is String ? item.stringOf('label') : '');
-        out.add(ElementNode('ScatterSeries', {'name': name, 'points': _pointNodes(item.props['points'])}, ''));
+        final name = item.props['name'] is String
+            ? item.stringOf('name')
+            : (item.props['label'] is String ? item.stringOf('label') : '');
+        out.add(ElementNode('ScatterSeries',
+            {'name': name, 'points': _pointNodes(item.props['points'])}, ''));
       } else if (item is Map) {
-        final name = item['name'] is String ? item['name'] as String : (item['label'] is String ? item['label'] as String : '');
-        out.add(ElementNode('ScatterSeries', {'name': name, 'points': _pointNodes(item['points'])}, ''));
+        final name = item['name'] is String
+            ? item['name'] as String
+            : (item['label'] is String ? item['label'] as String : '');
+        out.add(ElementNode('ScatterSeries',
+            {'name': name, 'points': _pointNodes(item['points'])}, ''));
       }
     }
 
@@ -898,15 +995,23 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     return out;
   }
 
-  /// Object props arrive as Map<dynamic, dynamic> from the Lang
+  /// Object props arrive as `Map<dynamic, dynamic>` from the Lang
   /// evaluator; normalize keys to strings for column/row objects.
   Map<String, Object?> _stringMap(Object? v) {
-    if (v is Map) return Map<String, Object?>.fromEntries(v.entries.map((e) => MapEntry('${e.key}', e.value)));
+    if (v is Map) {
+      return Map<String, Object?>.fromEntries(
+          v.entries.map((e) => MapEntry('${e.key}', e.value)));
+    }
     return const {};
   }
 
   List<Map<String, Object?>> _mapList(Object? v) {
-    if (v is List) return [for (final e in v) if (e is Map) _stringMap(e)];
+    if (v is List) {
+      return [
+        for (final e in v)
+          if (e is Map) _stringMap(e)
+      ];
+    }
     return const [];
   }
 
@@ -954,8 +1059,11 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
   Widget _flexLayout(ElementNode node, List<Widget> children) {
     final direction = node.stringOf('direction', 'column');
     // Absent gap falls back to "m" (12), as in React's renderers.
-    final gap = node.props['gap'] is String ? _gapValue(node.stringOf('gap')) : 12.0;
-    final alignName = node.props['align'] is String ? node.stringOf('align') : (direction == 'row' ? 'start' : 'stretch');
+    final gap =
+        node.props['gap'] is String ? _gapValue(node.stringOf('gap')) : 12.0;
+    final alignName = node.props['align'] is String
+        ? node.stringOf('align')
+        : (direction == 'row' ? 'start' : 'stretch');
     final crossAxis = switch (alignName) {
       'start' => CrossAxisAlignment.start,
       'center' => CrossAxisAlignment.center,
@@ -971,7 +1079,9 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
       'evenly' => MainAxisAlignment.spaceEvenly,
       _ => MainAxisAlignment.start,
     };
-    final textBaseline = crossAxis == CrossAxisAlignment.baseline ? TextBaseline.alphabetic : null;
+    final textBaseline = crossAxis == CrossAxisAlignment.baseline
+        ? TextBaseline.alphabetic
+        : null;
     if (node.props['wrap'] == true) {
       final wrapAlignment = switch (node.stringOf('justify', 'start')) {
         'center' => WrapAlignment.center,
@@ -991,13 +1101,24 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     }
     final spaced = <Widget>[];
     for (var i = 0; i < children.length; i++) {
-      if (i > 0) spaced.add(direction == 'row' ? SizedBox(width: gap) : SizedBox(height: gap));
+      if (i > 0) {
+        spaced.add(
+            direction == 'row' ? SizedBox(width: gap) : SizedBox(height: gap));
+      }
       spaced.add(children[i]);
     }
     if (direction == 'row') {
-      return Row(mainAxisAlignment: mainAxis, crossAxisAlignment: crossAxis, textBaseline: textBaseline, children: spaced);
+      return Row(
+          mainAxisAlignment: mainAxis,
+          crossAxisAlignment: crossAxis,
+          textBaseline: textBaseline,
+          children: spaced);
     }
-    return Column(mainAxisAlignment: mainAxis, crossAxisAlignment: crossAxis, textBaseline: textBaseline, children: spaced);
+    return Column(
+        mainAxisAlignment: mainAxis,
+        crossAxisAlignment: crossAxis,
+        textBaseline: textBaseline,
+        children: spaced);
   }
 
   // ---- Metric trend ----
@@ -1008,20 +1129,32 @@ class _OpenUIRendererState extends State<OpenUIRenderer>
     final value = trend['value'];
     return Padding(
       padding: const EdgeInsets.only(left: 8),
-      child: Text('${up ? '▲' : '▼'}${value ?? ''}', style: TextStyle(color: up ? Colors.green : Colors.red)),
+      child: Text('${up ? '▲' : '▼'}${value ?? ''}',
+          style: TextStyle(color: up ? Colors.green : Colors.red)),
     );
   }
 
   // ---- Numbered list tile (ListBlock variant=number) ----
   Widget _numberedListTile(ElementNode item, int index) {
     return ListTile(
-      leading: CircleAvatar(radius: 12, child: Text('$index', style: const TextStyle(fontSize: 12))),
+      leading: CircleAvatar(
+          radius: 12,
+          child: Text('$index', style: const TextStyle(fontSize: 12))),
       title: Text(item.stringOf('title')),
-      subtitle: item.props['subtitle'] is String ? Text(item.stringOf('subtitle')) : null,
-      trailing: item.props['actionLabel'] is String
-          ? TextButton(onPressed: _effectiveStreaming ? null : () => _dispatch(item.props['action']), child: Text(item.stringOf('actionLabel')))
+      subtitle: item.props['subtitle'] is String
+          ? Text(item.stringOf('subtitle'))
           : null,
-      onTap: item.props['action'] != null && item.props['actionLabel'] is! String ? () => _dispatch(item.props['action']) : null,
+      trailing: item.props['actionLabel'] is String
+          ? TextButton(
+              onPressed: _effectiveStreaming
+                  ? null
+                  : () => _dispatch(item.props['action']),
+              child: Text(item.stringOf('actionLabel')))
+          : null,
+      onTap:
+          item.props['action'] != null && item.props['actionLabel'] is! String
+              ? () => _dispatch(item.props['action'])
+              : null,
     );
   }
 }
@@ -1105,61 +1238,81 @@ final Map<String, BuiltinBuilder> _builtinBuilders = {
   'VisualCardItem': _buildVisualCardItem,
 };
 
-Widget _buildSkeleton(BuildContext context, ElementNode node, RendererContext ctx) {
-  return ctx.theme.skeletonBuilder != null ? ctx.theme.skeletonBuilder!(context) : const _Skeleton();
+Widget _buildSkeleton(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return ctx.theme.skeletonBuilder != null
+      ? ctx.theme.skeletonBuilder!(context)
+      : const _Skeleton();
 }
 
-Widget _buildQueryError(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildQueryError(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // A Query failed and has no data and no initial value. The
   // tool call itself still reports through onToolError (old
   // mode) / the controller's onError stream exactly once per
   // failed fetch; this is only the view.
   final tool = node.stringOf('tool');
   if (ctx.theme.errorBuilder != null) {
-    return ctx.theme.errorBuilder!(context, OpenUIError('tool-error', '数据加载失败：$tool'));
+    return ctx.theme.errorBuilder!(
+        context, OpenUIError('tool-error', '数据加载失败：$tool'));
   }
   return Text('数据加载失败：$tool');
 }
 
-Widget _buildStack(BuildContext context, ElementNode node, RendererContext ctx) {
-  return ctx.flexLayout(node, [for (final c in node.nodesOf('children')) ctx.buildNode(c)]);
+Widget _buildStack(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return ctx.flexLayout(
+      node, [for (final c in node.nodesOf('children')) ctx.buildNode(c)]);
 }
 
 Widget _buildCard(BuildContext context, ElementNode node, RendererContext ctx) {
   // Variant/flex only: the card carries no sources.
-  final cardBody = ctx.flexLayout(node, [for (final c in node.nodesOf('children')) ctx.buildNode(c)]);
+  final cardBody = ctx.flexLayout(
+      node, [for (final c in node.nodesOf('children')) ctx.buildNode(c)]);
   return switch (node.stringOf('variant', 'card')) {
-    'clear' => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: cardBody),
+    'clear' => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6), child: cardBody),
     'sunk' => Card(
         color: Colors.grey.shade100,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ctx.theme.cardRadius)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ctx.theme.cardRadius)),
         margin: const EdgeInsets.symmetric(vertical: 6),
         child: Padding(padding: const EdgeInsets.all(12), child: cardBody),
       ),
     _ => Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ctx.theme.cardRadius)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ctx.theme.cardRadius)),
         margin: const EdgeInsets.symmetric(vertical: 6),
         child: Padding(padding: const EdgeInsets.all(12), child: cardBody),
       ),
   };
 }
 
-Widget _buildCardHeader(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCardHeader(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // Both props are optional now; an empty header renders nothing.
-  if (node.props['title'] is! String && node.props['subtitle'] is! String) return const SizedBox.shrink();
+  if (node.props['title'] is! String && node.props['subtitle'] is! String) {
+    return const SizedBox.shrink();
+  }
   return Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (node.props['title'] is String) Text(node.stringOf('title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        if (node.props['subtitle'] is String) Text(node.stringOf('subtitle'), style: const TextStyle(color: Colors.grey)),
+        if (node.props['title'] is String)
+          Text(node.stringOf('title'),
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        if (node.props['subtitle'] is String)
+          Text(node.stringOf('subtitle'),
+              style: const TextStyle(color: Colors.grey)),
       ],
     ),
   );
 }
 
-Widget _buildTextContent(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildTextContent(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final size = node.stringOf('size', 'default');
   final style = switch (size) {
     'small' => const TextStyle(fontSize: 13, color: Colors.grey),
@@ -1169,23 +1322,32 @@ Widget _buildTextContent(BuildContext context, ElementNode node, RendererContext
     _ => const TextStyle(fontSize: 15),
   };
   final textContent = node.stringOf('text');
-  return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(textContent, style: style));
+  return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(textContent, style: style));
 }
 
-Widget _buildMarkDownRenderer(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildMarkDownRenderer(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final body = _MarkdownWidget(text: node.stringOf('textMarkdown'));
   return switch (node.stringOf('variant', 'clear')) {
     'card' => Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ctx.theme.cardRadius)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ctx.theme.cardRadius)),
         margin: const EdgeInsets.symmetric(vertical: 6),
         child: Padding(padding: const EdgeInsets.all(12), child: body),
       ),
-    'sunk' => Container(margin: const EdgeInsets.symmetric(vertical: 6), padding: const EdgeInsets.all(12), color: Colors.grey.shade100, child: body),
+    'sunk' => Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.all(12),
+        color: Colors.grey.shade100,
+        child: body),
     _ => body,
   };
 }
 
-Widget _buildCallout(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCallout(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // visible == false renders nothing; absent means visible.
   if (node.props['visible'] == false) return const SizedBox.shrink();
   final calloutColor = switch (node.stringOf('variant')) {
@@ -1206,17 +1368,23 @@ Widget _buildCallout(BuildContext context, ElementNode node, RendererContext ctx
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(node.stringOf('title'), style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(node.stringOf('title'),
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         Text(node.stringOf('description')),
       ],
     ),
   );
 }
 
-Widget _buildImage(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildImage(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final src = node.props['src'] is String ? node.stringOf('src') : null;
   // src is optional now; without it the required alt text is shown.
-  if (src == null) return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(node.stringOf('alt')));
+  if (src == null) {
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(node.stringOf('alt')));
+  }
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: ClipRRect(
@@ -1246,7 +1414,8 @@ List<Object?> _asArray(Object? data) {
   return [data];
 }
 
-Widget _buildTable(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildTable(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final cols = node.nodesOf('columns');
   if (cols.isEmpty) return const SizedBox.shrink();
   // A failed Query inside the columns used to degrade to an
@@ -1264,7 +1433,8 @@ Widget _buildTable(BuildContext context, ElementNode node, RendererContext ctx) 
   if (failedCol != null) {
     final tool = failedCol.stringOf('tool');
     if (ctx.theme.errorBuilder != null) {
-      return ctx.theme.errorBuilder!(context, OpenUIError('tool-error', '数据加载失败：$tool'));
+      return ctx.theme.errorBuilder!(
+          context, OpenUIError('tool-error', '数据加载失败：$tool'));
     }
     return Text('数据加载失败：$tool');
   }
@@ -1272,32 +1442,86 @@ Widget _buildTable(BuildContext context, ElementNode node, RendererContext ctx) 
   // placeholder node; render a table-shaped skeleton instead
   // of an empty DataTable. (A Col with genuinely empty values
   // is not a skeleton and still renders a normal table.)
-  if (cols.any((c) => c.component == '__Skeleton')) return const TableSkeleton();
+  if (cols.any((c) => c.component == '__Skeleton')) {
+    return const TableSkeleton();
+  }
   final rows = cols.map((c) => _asArray(c.props['data'])).toList();
   final rowCount = rows.fold<int>(0, (m, r) => math.max(m, r.length));
   return SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: DataTable(
-      columns: [for (final c in cols) DataColumn(label: Text(c.stringOf('label')))],
+      columns: [
+        for (final c in cols) DataColumn(label: Text(c.stringOf('label')))
+      ],
       rows: [
         for (var r = 0; r < rowCount; r++)
-          DataRow(cells: [for (var ci = 0; ci < cols.length; ci++) DataCell(Text(ci < rows.length && r < rows[ci].length ? '${rows[ci][r]}' : ''))]),
+          DataRow(cells: [
+            for (var ci = 0; ci < cols.length; ci++)
+              DataCell(Text(ci < rows.length && r < rows[ci].length
+                  ? '${rows[ci][r]}'
+                  : ''))
+          ]),
       ],
     ),
   );
 }
 
-Widget _buildBarChart(BuildContext context, ElementNode node, RendererContext ctx) {
-  return _ChartWidget(kind: _ChartKind.bar, categories: ctx.strings(node.props['labels']), series: ctx.seriesNodes(node.props['series']), palette: ctx.theme.chartPalette, colors: ctx.chartColors, stacked: node.stringOf('variant') == 'stacked', xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null, yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null, height: node.props['height'] is num ? (node.props['height'] as num).toDouble() : null, density: node.stringOf('density', 'default'), condensed: node.props['condensed'] is bool ? node.props['condensed'] as bool : false, tickVariant: node.props['tickVariant'] is String ? node.stringOf('tickVariant') : null);
+Widget _buildBarChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return _ChartWidget(
+      kind: _ChartKind.bar,
+      categories: ctx.strings(node.props['labels']),
+      series: ctx.seriesNodes(node.props['series']),
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors,
+      stacked: node.stringOf('variant') == 'stacked',
+      xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null,
+      yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null,
+      height: node.props['height'] is num
+          ? (node.props['height'] as num).toDouble()
+          : null,
+      density: node.stringOf('density', 'default'),
+      condensed: node.props['condensed'] is bool
+          ? node.props['condensed'] as bool
+          : false,
+      tickVariant: node.props['tickVariant'] is String
+          ? node.stringOf('tickVariant')
+          : null);
 }
 
-Widget _buildLineChart(BuildContext context, ElementNode node, RendererContext ctx) {
-  return _ChartWidget(kind: _ChartKind.line, categories: ctx.strings(node.props['labels']), series: ctx.seriesNodes(node.props['series']), palette: ctx.theme.chartPalette, colors: ctx.chartColors, curve: node.stringOf('variant', 'natural'), xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null, yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null, height: node.props['height'] is num ? (node.props['height'] as num).toDouble() : null, density: node.stringOf('density', 'default'), condensed: node.props['condensed'] is bool ? node.props['condensed'] as bool : false, tickVariant: node.props['tickVariant'] is String ? node.stringOf('tickVariant') : null);
+Widget _buildLineChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return _ChartWidget(
+      kind: _ChartKind.line,
+      categories: ctx.strings(node.props['labels']),
+      series: ctx.seriesNodes(node.props['series']),
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors,
+      curve: node.stringOf('variant', 'natural'),
+      xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null,
+      yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null,
+      height: node.props['height'] is num
+          ? (node.props['height'] as num).toDouble()
+          : null,
+      density: node.stringOf('density', 'default'),
+      condensed: node.props['condensed'] is bool
+          ? node.props['condensed'] as bool
+          : false,
+      tickVariant: node.props['tickVariant'] is String
+          ? node.stringOf('tickVariant')
+          : null);
 }
 
-Widget _buildPieChart(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildPieChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final pie = ctx.sliceData(node);
-  return _PieWidget(labels: pie.labels, values: pie.values, variant: node.stringOf('variant', 'pie'), appearance: node.stringOf('appearance', 'circular'), palette: ctx.theme.chartPalette, colors: ctx.chartColors);
+  return _PieWidget(
+      labels: pie.labels,
+      values: pie.values,
+      variant: node.stringOf('variant', 'pie'),
+      appearance: node.stringOf('appearance', 'circular'),
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors);
 }
 
 Widget _buildForm(BuildContext context, ElementNode node, RendererContext ctx) {
@@ -1306,7 +1530,10 @@ Widget _buildForm(BuildContext context, ElementNode node, RendererContext ctx) {
   final formButtons = node.nodeOf('buttons');
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [for (final c in node.nodesOf('fields')) ctx.buildNode(c), if (formButtons != null) ctx.buildNode(formButtons)],
+    children: [
+      for (final c in node.nodesOf('fields')) ctx.buildNode(c),
+      if (formButtons != null) ctx.buildNode(formButtons)
+    ],
   );
 }
 
@@ -1398,11 +1625,14 @@ class _SyncedTextFieldState extends State<_SyncedTextField> {
   }
 }
 
-Widget _buildInput(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildInput(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // State key is `name`; the old `label`/`bind` props are gone
   // (the label belongs on FormControl now).
   final inputKey = node.stringOf('name');
-  final initial = ctx.stateHas(inputKey) ? '${ctx.stateValue(inputKey)}' : (node.props['value'] == null ? '' : '${node.props['value']}');
+  final initial = ctx.stateHas(inputKey)
+      ? '${ctx.stateValue(inputKey)}'
+      : (node.props['value'] == null ? '' : '${node.props['value']}');
   final inputType = node.stringOf('type', 'text');
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1417,7 +1647,9 @@ Widget _buildInput(BuildContext context, ElementNode node, RendererContext ctx) 
         _ => TextInputType.text,
       },
       decoration: InputDecoration(
-        hintText: node.props['placeholder'] is String ? node.stringOf('placeholder') : null,
+        hintText: node.props['placeholder'] is String
+            ? node.stringOf('placeholder')
+            : null,
         border: const OutlineInputBorder(),
       ),
       onChanged: (v) => ctx.setValue(inputKey, v),
@@ -1426,13 +1658,18 @@ Widget _buildInput(BuildContext context, ElementNode node, RendererContext ctx) 
   );
 }
 
-Widget _buildSelect(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSelect(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final selectKey = node.stringOf('name');
   return _SelectWidget(
     items: node.nodesOf('items'),
     stateKey: selectKey,
-    stateValue: ctx.stateHas(selectKey) ? ctx.stateValue(selectKey) : node.props['value'],
-    placeholder: node.props['placeholder'] is String ? node.stringOf('placeholder') : null,
+    stateValue: ctx.stateHas(selectKey)
+        ? ctx.stateValue(selectKey)
+        : node.props['value'],
+    placeholder: node.props['placeholder'] is String
+        ? node.stringOf('placeholder')
+        : null,
     size: node.stringOf('size', 'medium'),
     enabled: !ctx.isStreaming,
     onChanged: (k, v) {
@@ -1441,7 +1678,8 @@ Widget _buildSelect(BuildContext context, ElementNode node, RendererContext ctx)
   );
 }
 
-Widget _buildButton(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildButton(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final destructive = node.stringOf('type', 'normal') == 'destructive';
   final buttonFontSize = switch (node.stringOf('size', 'medium')) {
     'extra-small' => 12.0,
@@ -1455,34 +1693,48 @@ Widget _buildButton(BuildContext context, ElementNode node, RendererContext ctx)
     'large' => const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
     _ => const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
   };
-  final buttonLabel = Text(node.stringOf('label'), style: TextStyle(fontSize: buttonFontSize));
-  final onPressed = ctx.isStreaming ? null : () => ctx.dispatch(node.props['action']);
+  final buttonLabel =
+      Text(node.stringOf('label'), style: TextStyle(fontSize: buttonFontSize));
+  final onPressed =
+      ctx.isStreaming ? null : () => ctx.dispatch(node.props['action']);
   final button = switch (node.stringOf('variant', 'primary')) {
     'secondary' => OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(padding: buttonPadding, foregroundColor: destructive ? Colors.red : null, side: destructive ? const BorderSide(color: Colors.red) : null),
+        style: OutlinedButton.styleFrom(
+            padding: buttonPadding,
+            foregroundColor: destructive ? Colors.red : null,
+            side: destructive ? const BorderSide(color: Colors.red) : null),
         child: buttonLabel,
       ),
     'tertiary' => TextButton(
         onPressed: onPressed,
-        style: TextButton.styleFrom(padding: buttonPadding, foregroundColor: destructive ? Colors.red : null),
+        style: TextButton.styleFrom(
+            padding: buttonPadding,
+            foregroundColor: destructive ? Colors.red : null),
         child: buttonLabel,
       ),
     _ => ElevatedButton(
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(padding: buttonPadding, foregroundColor: destructive ? Colors.white : null, backgroundColor: destructive ? Colors.red : null),
+        style: ElevatedButton.styleFrom(
+            padding: buttonPadding,
+            foregroundColor: destructive ? Colors.white : null,
+            backgroundColor: destructive ? Colors.red : null),
         child: buttonLabel,
       ),
   };
-  return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: button);
+  return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6), child: button);
 }
 
-Widget _buildChips(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildChips(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final chipsKey = node.stringOf('name');
   return _ChipsWidget(
     items: node.nodesOf('items'),
     stateKey: chipsKey,
-    stateValue: ctx.stateHas(chipsKey) ? ctx.stateValue(chipsKey) : node.props['defaultValue'],
+    stateValue: ctx.stateHas(chipsKey)
+        ? ctx.stateValue(chipsKey)
+        : node.props['defaultValue'],
     type: node.stringOf('type', 'multiple'),
     enabled: !ctx.isStreaming,
     onChanged: (k, v) {
@@ -1492,10 +1744,14 @@ Widget _buildChips(BuildContext context, ElementNode node, RendererContext ctx) 
 }
 
 Widget _buildTabs(BuildContext context, ElementNode node, RendererContext ctx) {
-  return _TabsWidget(items: node.nodesOf('items'), buildNode: ctx.buildNode, isStreaming: ctx.isStreaming);
+  return _TabsWidget(
+      items: node.nodesOf('items'),
+      buildNode: ctx.buildNode,
+      isStreaming: ctx.isStreaming);
 }
 
-Widget _buildTabItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildTabItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [for (final c in node.nodesOf('content')) ctx.buildNode(c)],
@@ -1503,11 +1759,14 @@ Widget _buildTabItem(BuildContext context, ElementNode node, RendererContext ctx
 }
 
 // ---- Layout (remaining) ----
-Widget _buildAccordion(BuildContext context, ElementNode node, RendererContext ctx) {
-  return _AccordionWidget(items: node.nodesOf('items'), buildNode: ctx.buildNode);
+Widget _buildAccordion(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return _AccordionWidget(
+      items: node.nodesOf('items'), buildNode: ctx.buildNode);
 }
 
-Widget _buildAccordionItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildAccordionItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // A lone item outside an Accordion keeps the old independent-tile
   // behaviour; items inside an Accordion are rendered by
   // _AccordionWidget, which owns the shared open state.
@@ -1569,7 +1828,9 @@ class _AccordionWidgetState extends State<_AccordionWidget> {
       } else if (widget.items.length > _prevItemCount!) {
         _autoOpenIndex = widget.items.length - 1;
       }
-      _openIndex = (_autoOpenIndex >= 0 && _autoOpenIndex < widget.items.length) ? _autoOpenIndex : null;
+      _openIndex = (_autoOpenIndex >= 0 && _autoOpenIndex < widget.items.length)
+          ? _autoOpenIndex
+          : null;
     }
     _prevItemCount = widget.items.length;
     if (widget.items.isEmpty) return const SizedBox.shrink();
@@ -1583,7 +1844,8 @@ class _AccordionWidgetState extends State<_AccordionWidget> {
           _accordionItemTile(
             widget.items[i],
             widget.buildNode,
-            key: ValueKey('accordion-item-$i-${i == _openIndex ? 'open' : 'closed'}'),
+            key: ValueKey(
+                'accordion-item-$i-${i == _openIndex ? 'open' : 'closed'}'),
             initiallyExpanded: i == _openIndex,
             onExpansionChanged: (expanded) {
               setState(() {
@@ -1597,28 +1859,47 @@ class _AccordionWidgetState extends State<_AccordionWidget> {
   }
 }
 
-Widget _buildSteps(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSteps(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: [for (var i = 0; i < node.nodesOf('items').length; i++) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [CircleAvatar(radius: 12, child: Text('${i + 1}', style: const TextStyle(fontSize: 12))), const SizedBox(width: 8), Expanded(child: ctx.buildNode(node.nodesOf('items')[i]))])],
+    children: [
+      for (var i = 0; i < node.nodesOf('items').length; i++)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CircleAvatar(
+              radius: 12,
+              child: Text('${i + 1}', style: const TextStyle(fontSize: 12))),
+          const SizedBox(width: 8),
+          Expanded(child: ctx.buildNode(node.nodesOf('items')[i]))
+        ])
+    ],
   );
 }
 
-Widget _buildStepsItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildStepsItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: [Text(node.stringOf('title'), style: const TextStyle(fontWeight: FontWeight.bold)), Text(node.stringOf('details'))],
+    children: [
+      Text(node.stringOf('title'),
+          style: const TextStyle(fontWeight: FontWeight.bold)),
+      Text(node.stringOf('details'))
+    ],
   );
 }
 
-Widget _buildCarousel(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCarousel(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // children is a list of slides; each slide is a list of nodes
   // (a bare node is leniently treated as a one-node slide).
   final slides = <List<ElementNode>>[];
   if (node.props['children'] is List) {
     for (final slide in (node.props['children'] as List)) {
       if (slide is List) {
-        slides.add([for (final n in slide) if (n is ElementNode) n]);
+        slides.add([
+          for (final n in slide)
+            if (n is ElementNode) n
+        ]);
       } else if (slide is ElementNode) {
         slides.add([slide]);
       }
@@ -1638,7 +1919,9 @@ Widget _buildCarousel(BuildContext context, ElementNode node, RendererContext ct
         return Container(
           color: sunk ? Colors.grey.shade100 : null,
           child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final c in slide) ctx.buildNode(c)]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final c in slide) ctx.buildNode(c)]),
           ),
         );
       },
@@ -1646,24 +1929,32 @@ Widget _buildCarousel(BuildContext context, ElementNode node, RendererContext ct
   );
 }
 
-Widget _buildSeparator(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSeparator(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // decorative separators are hidden from assistive tech, as
   // React's aria-hidden decorative separators.
-  final Widget divider = node.stringOf('orientation', 'horizontal') == 'vertical'
-      ? Center(child: Container(width: 1, height: 24, color: Colors.grey.shade300))
+  final Widget divider = node.stringOf('orientation', 'horizontal') ==
+          'vertical'
+      ? Center(
+          child: Container(width: 1, height: 24, color: Colors.grey.shade300))
       : const Divider(height: 24);
   if (node.props['decorative'] == true) return ExcludeSemantics(child: divider);
   return divider;
 }
 
-Widget _buildModal(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildModal(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // A real overlay dialog: the node itself renders nothing
   // inline; _ModalWidget shows the dialog once on first build
   // and never re-opens it after close for this render. When
   // the node leaves the tree its state is disposed, so a
   // Modal that re-enters the tree opens again. open == false
   // renders nothing and never opens the dialog.
-  return _ModalWidget(node: node, buildNode: ctx.buildNode, open: node.props['open'] != false, size: node.stringOf('size', 'md'));
+  return _ModalWidget(
+      node: node,
+      buildNode: ctx.buildNode,
+      open: node.props['open'] != false,
+      size: node.stringOf('size', 'md'));
 }
 
 // ---- Content (remaining) ----
@@ -1679,20 +1970,28 @@ Widget _buildText(BuildContext context, ElementNode node, RendererContext ctx) {
     'lg' => 18.0,
     _ => 13.0,
   };
-  final mainText = Text(node.stringOf('value'), style: TextStyle(fontSize: textSize, fontWeight: textBold ? FontWeight.bold : null));
+  final mainText = Text(node.stringOf('value'),
+      style: TextStyle(
+          fontSize: textSize, fontWeight: textBold ? FontWeight.bold : null));
   if (node.props['subtext'] is! String) {
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: mainText);
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2), child: mainText);
   }
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [mainText, Text(node.stringOf('subtext'), style: TextStyle(fontSize: textSize - 1, color: Colors.grey))],
+      children: [
+        mainText,
+        Text(node.stringOf('subtext'),
+            style: TextStyle(fontSize: textSize - 1, color: Colors.grey))
+      ],
     ),
   );
 }
 
-Widget _buildTextCallout(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildTextCallout(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final textCalloutColor = switch (node.stringOf('variant', 'neutral')) {
     'info' => Colors.blue,
     'warning' => Colors.orange,
@@ -1700,7 +1999,9 @@ Widget _buildTextCallout(BuildContext context, ElementNode node, RendererContext
     'danger' => Colors.red,
     _ => Colors.grey,
   };
-  if (node.props['title'] is! String && node.props['description'] is! String) return const SizedBox.shrink();
+  if (node.props['title'] is! String && node.props['description'] is! String) {
+    return const SizedBox.shrink();
+  }
   return Container(
     margin: const EdgeInsets.symmetric(vertical: 6),
     padding: const EdgeInsets.all(10),
@@ -1712,31 +2013,53 @@ Widget _buildTextCallout(BuildContext context, ElementNode node, RendererContext
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (node.props['title'] is String) Text(node.stringOf('title'), style: const TextStyle(fontWeight: FontWeight.bold)),
-        if (node.props['description'] is String) Text(node.stringOf('description')),
+        if (node.props['title'] is String)
+          Text(node.stringOf('title'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        if (node.props['description'] is String)
+          Text(node.stringOf('description')),
       ],
     ),
   );
 }
 
-Widget _buildImageBlock(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildImageBlock(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(node.stringOf('src'), height: 180, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(height: 120, color: Colors.grey.shade200, alignment: Alignment.center, child: const Text('图片加载失败')))),
-      if (node.props['alt'] is String) Padding(padding: const EdgeInsets.only(top: 4), child: Text(node.stringOf('alt'), style: const TextStyle(color: Colors.grey, fontSize: 13))),
+      ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(node.stringOf('src'),
+              height: 180,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                  height: 120,
+                  color: Colors.grey.shade200,
+                  alignment: Alignment.center,
+                  child: const Text('图片加载失败')))),
+      if (node.props['alt'] is String)
+        Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(node.stringOf('alt'),
+                style: const TextStyle(color: Colors.grey, fontSize: 13))),
     ],
   );
 }
 
-Widget _buildImageGallery(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildImageGallery(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // Entries are {src, alt?, details?} maps; plain URL strings
   // are leniently accepted as src-only entries.
   final galleryEntries = <({String src, String? alt, String? details})>[];
   if (node.props['images'] is List) {
     for (final e in (node.props['images'] as List)) {
       if (e is Map && e['src'] is String) {
-        galleryEntries.add((src: e['src'] as String, alt: e['alt'] is String ? e['alt'] as String : null, details: e['details'] is String ? e['details'] as String : null));
+        galleryEntries.add((
+          src: e['src'] as String,
+          alt: e['alt'] is String ? e['alt'] as String : null,
+          details: e['details'] is String ? e['details'] as String : null
+        ));
       } else if (e is String) {
         galleryEntries.add((src: e, alt: null, details: null));
       }
@@ -1755,9 +2078,24 @@ Widget _buildImageGallery(BuildContext context, ElementNode node, RendererContex
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.network(entry.src, width: 200, height: 140, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(width: 200, height: 140, color: Colors.grey.shade200, alignment: Alignment.center, child: Text(entry.alt ?? '图片加载失败', style: const TextStyle(fontSize: 12)))),
+                  child: Image.network(entry.src,
+                      width: 200,
+                      height: 140,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                          width: 200,
+                          height: 140,
+                          color: Colors.grey.shade200,
+                          alignment: Alignment.center,
+                          child: Text(entry.alt ?? '图片加载失败',
+                              style: const TextStyle(fontSize: 12)))),
                 ),
-                if (entry.details != null) SizedBox(width: 200, child: Text(entry.details!, style: const TextStyle(color: Colors.grey, fontSize: 12))),
+                if (entry.details != null)
+                  SizedBox(
+                      width: 200,
+                      child: Text(entry.details!,
+                          style: const TextStyle(
+                              color: Colors.grey, fontSize: 12))),
               ],
             ),
           ),
@@ -1766,41 +2104,84 @@ Widget _buildImageGallery(BuildContext context, ElementNode node, RendererContex
   );
 }
 
-Widget _buildImageText(BuildContext context, ElementNode node, RendererContext ctx) {
-  final imageTextSize = node.props['imageSize'] is num ? (node.props['imageSize'] as num).toDouble() : 80.0;
+Widget _buildImageText(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  final imageTextSize = node.props['imageSize'] is num
+      ? (node.props['imageSize'] as num).toDouble()
+      : 80.0;
   final imageTextImage = ClipRRect(
     borderRadius: BorderRadius.circular(8),
-    child: Image.network(node.stringOf('src'), width: imageTextSize, height: imageTextSize, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(width: imageTextSize, height: imageTextSize, color: Colors.grey.shade200, alignment: Alignment.center, child: Text(node.props['alt'] is String ? node.stringOf('alt') : '图片加载失败', style: const TextStyle(fontSize: 12)))),
+    child: Image.network(node.stringOf('src'),
+        width: imageTextSize,
+        height: imageTextSize,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+            width: imageTextSize,
+            height: imageTextSize,
+            color: Colors.grey.shade200,
+            alignment: Alignment.center,
+            child: Text(
+                node.props['alt'] is String ? node.stringOf('alt') : '图片加载失败',
+                style: const TextStyle(fontSize: 12)))),
   );
   final imageTextBody = Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(node.stringOf('title'), style: TextStyle(fontWeight: node.props['bold'] == true ? FontWeight.bold : null)),
-      if (node.props['subtitle'] is String) Text(node.stringOf('subtitle'), style: const TextStyle(color: Colors.grey)),
+      Text(node.stringOf('title'),
+          style: TextStyle(
+              fontWeight: node.props['bold'] == true ? FontWeight.bold : null)),
+      if (node.props['subtitle'] is String)
+        Text(node.stringOf('subtitle'),
+            style: const TextStyle(color: Colors.grey)),
     ],
   );
   if (node.stringOf('layout', 'horizontal') == 'vertical') {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [imageTextImage, const SizedBox(height: 6), imageTextBody]);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [imageTextImage, const SizedBox(height: 6), imageTextBody]);
   }
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: [imageTextImage, const SizedBox(width: 8), Expanded(child: imageTextBody)],
-  );
-}
-
-Widget _buildImageTextLarge(BuildContext context, ElementNode node, RendererContext ctx) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(node.stringOf('src'), height: 200, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(height: 120, color: Colors.grey.shade200, alignment: Alignment.center, child: Text(node.props['alt'] is String ? node.stringOf('alt') : '图片加载失败', style: const TextStyle(fontSize: 12))))),
-      const SizedBox(height: 6),
-      Text(node.stringOf('title'), style: TextStyle(fontWeight: node.props['bold'] == true ? FontWeight.bold : null)),
-      if (node.props['subtitle'] is String) Text(node.stringOf('subtitle'), style: const TextStyle(color: Colors.grey)),
+      imageTextImage,
+      const SizedBox(width: 8),
+      Expanded(child: imageTextBody)
     ],
   );
 }
 
-Widget _buildIconText(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildImageTextLarge(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(node.stringOf('src'),
+              height: 200,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                  height: 120,
+                  color: Colors.grey.shade200,
+                  alignment: Alignment.center,
+                  child: Text(
+                      node.props['alt'] is String
+                          ? node.stringOf('alt')
+                          : '图片加载失败',
+                      style: const TextStyle(fontSize: 12))))),
+      const SizedBox(height: 6),
+      Text(node.stringOf('title'),
+          style: TextStyle(
+              fontWeight: node.props['bold'] == true ? FontWeight.bold : null)),
+      if (node.props['subtitle'] is String)
+        Text(node.stringOf('subtitle'),
+            style: const TextStyle(color: Colors.grey)),
+    ],
+  );
+}
+
+Widget _buildIconText(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // icon is an Icon node (React Icon ref) or a string name.
   final iconTextData = _iconFromProp(node.props['icon']) ?? Icons.circle;
   final iconSize = switch (node.stringOf('iconSize', 'm')) {
@@ -1823,50 +2204,78 @@ Widget _buildIconText(BuildContext context, ElementNode node, RendererContext ct
     _ => Colors.grey.shade700,
   };
   final iconWidget = switch (iconVariant) {
-    'inverted' => Container(decoration: const BoxDecoration(color: Colors.black87, shape: BoxShape.circle), padding: const EdgeInsets.all(4), child: Icon(iconTextData, size: iconSize, color: Colors.white)),
-    'filled' => Container(decoration: BoxDecoration(color: iconColor, shape: BoxShape.circle), padding: const EdgeInsets.all(4), child: Icon(iconTextData, size: iconSize, color: Colors.white)),
-    'soft' => Container(decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.12), shape: BoxShape.circle), padding: const EdgeInsets.all(4), child: Icon(iconTextData, size: iconSize, color: iconColor)),
+    'inverted' => Container(
+        decoration:
+            const BoxDecoration(color: Colors.black87, shape: BoxShape.circle),
+        padding: const EdgeInsets.all(4),
+        child: Icon(iconTextData, size: iconSize, color: Colors.white)),
+    'filled' => Container(
+        decoration: BoxDecoration(color: iconColor, shape: BoxShape.circle),
+        padding: const EdgeInsets.all(4),
+        child: Icon(iconTextData, size: iconSize, color: Colors.white)),
+    'soft' => Container(
+        decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.12), shape: BoxShape.circle),
+        padding: const EdgeInsets.all(4),
+        child: Icon(iconTextData, size: iconSize, color: iconColor)),
     _ => Icon(iconTextData, size: iconSize, color: iconColor),
   };
   final iconTextBody = Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(node.stringOf('title'), style: TextStyle(fontWeight: node.props['bold'] == true ? FontWeight.bold : null)),
-      if (node.props['subtitle'] is String) Text(node.stringOf('subtitle'), style: const TextStyle(color: Colors.grey)),
+      Text(node.stringOf('title'),
+          style: TextStyle(
+              fontWeight: node.props['bold'] == true ? FontWeight.bold : null)),
+      if (node.props['subtitle'] is String)
+        Text(node.stringOf('subtitle'),
+            style: const TextStyle(color: Colors.grey)),
     ],
   );
   if (node.stringOf('layout', 'horizontal') == 'vertical') {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [iconWidget, const SizedBox(height: 6), iconTextBody]);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [iconWidget, const SizedBox(height: 6), iconTextBody]);
   }
-  return Row(children: [iconWidget, const SizedBox(width: 6), Expanded(child: iconTextBody)]);
+  return Row(children: [
+    iconWidget,
+    const SizedBox(width: 6),
+    Expanded(child: iconTextBody)
+  ]);
 }
 
-Widget _buildCodeBlock(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCodeBlock(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // Plain text by decision (no highlighting); language is shown
   // as a caption above the code.
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(node.stringOf('language'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+      Text(node.stringOf('language'),
+          style: const TextStyle(color: Colors.grey, fontSize: 12)),
       Container(
         width: double.infinity,
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.all(10),
         color: Colors.grey.shade100,
-        child: Text(node.stringOf('codeString'), style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+        child: Text(node.stringOf('codeString'),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
       ),
     ],
   );
 }
 
-Widget _buildInlineHeader(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildInlineHeader(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(node.stringOf('heading'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        if (node.props['description'] is String) Text(node.stringOf('description'), style: const TextStyle(color: Colors.grey, fontSize: 13)),
+        Text(node.stringOf('heading'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        if (node.props['description'] is String)
+          Text(node.stringOf('description'),
+              style: const TextStyle(color: Colors.grey, fontSize: 13)),
       ],
     ),
   );
@@ -1875,7 +2284,8 @@ Widget _buildInlineHeader(BuildContext context, ElementNode node, RendererContex
 Widget _buildIcon(BuildContext context, ElementNode node, RendererContext ctx) {
   // category picks the fallback icon when the name does not
   // resolve, as in React's categoryFallbacks.
-  return Icon(iconByName(node.stringOf('name'), node.props['category'] is String ? node.stringOf('category') : null));
+  return Icon(iconByName(node.stringOf('name'),
+      node.props['category'] is String ? node.stringOf('category') : null));
 }
 
 // ---- Data (remaining) ----
@@ -1896,7 +2306,8 @@ double _tableColumnWidth(Object? raw) {
   return 120.0;
 }
 
-Widget _buildEditableTable(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildEditableTable(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // React shape: name/columns objects/data rows. Cell edits
   // write immediately to form state under
   // "<namespace>:<rowId>:<columnKey>" (namespace = name, or the
@@ -1908,7 +2319,8 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
   final columns = ctx.mapList(node.props['columns']);
   final dataRows = ctx.mapList(node.props['data']);
   Object? cellValue(int r, int ci) {
-    final key = '$namespace:${dataRows[r]['id'] ?? '$r'}:${columns[ci]['key'] ?? 'default'}';
+    final key =
+        '$namespace:${dataRows[r]['id'] ?? '$r'}:${columns[ci]['key'] ?? 'default'}';
     if (ctx.stateHas(key)) return ctx.stateValue(key);
     final values = dataRows[r]['values'];
     if (values is List && ci < values.length) return values[ci];
@@ -1917,7 +2329,8 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
 
   Widget cellEditor(BuildContext context, int r, int ci) {
     final column = columns[ci];
-    final key = '$namespace:${dataRows[r]['id'] ?? '$r'}:${column['key'] ?? 'default'}';
+    final key =
+        '$namespace:${dataRows[r]['id'] ?? '$r'}:${column['key'] ?? 'default'}';
     final current = cellValue(r, ci);
     final width = _tableColumnWidth(column['width']);
     final type = '${column['type'] ?? 'text'}';
@@ -1934,12 +2347,19 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
         // unlike the text cells, where ValueKey would drop focus.
         // The cell key is part of the ValueKey so two select cells
         // in one row never collide.)
-        final effective = options.any((o) => o['value'] == currentValue) ? currentValue : null;
+        final effective = options.any((o) => o['value'] == currentValue)
+            ? currentValue
+            : null;
         field = DropdownButtonFormField<Object?>(
           key: ValueKey('$key:$effective'),
           initialValue: effective,
           decoration: const InputDecoration(border: InputBorder.none),
-          items: [for (final o in options) DropdownMenuItem<Object?>(value: o['value'], child: Text('${o['label'] ?? o['value'] ?? ''}'))],
+          items: [
+            for (final o in options)
+              DropdownMenuItem<Object?>(
+                  value: o['value'],
+                  child: Text('${o['label'] ?? o['value'] ?? ''}'))
+          ],
           onChanged: (v) => ctx.setValue(key, v),
         );
       case 'date-single':
@@ -1950,9 +2370,14 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
           decoration: const InputDecoration(border: InputBorder.none),
           onTap: () async {
             final parsed = DateTime.tryParse(initial);
-            final picked = await showDatePicker(context: context, initialDate: parsed ?? DateTime.now(), firstDate: DateTime(1900), lastDate: DateTime(2100));
+            final picked = await showDatePicker(
+                context: context,
+                initialDate: parsed ?? DateTime.now(),
+                firstDate: DateTime(1900),
+                lastDate: DateTime(2100));
             if (picked != null) {
-              ctx.setValue(key, '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+              ctx.setValue(key,
+                  '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
             }
           },
         );
@@ -1961,7 +2386,8 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
           value: current == null ? '' : '$current',
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(border: InputBorder.none),
-          onChanged: (v) => ctx.setValue(key, int.tryParse(v) ?? double.tryParse(v) ?? v),
+          onChanged: (v) =>
+              ctx.setValue(key, int.tryParse(v) ?? double.tryParse(v) ?? v),
         );
       case 'url':
         field = _SyncedTextField(
@@ -1987,10 +2413,17 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            columns: [for (final c in columns) DataColumn(label: Text('${c['header'] ?? ''}'))],
+            columns: [
+              for (final c in columns)
+                DataColumn(label: Text('${c['header'] ?? ''}'))
+            ],
             rows: [
               for (var r = 0; r < dataRows.length; r++)
-                DataRow(cells: [for (var ci = 0; ci < columns.length; ci++) DataCell(Builder(builder: (context) => cellEditor(context, r, ci)))]),
+                DataRow(cells: [
+                  for (var ci = 0; ci < columns.length; ci++)
+                    DataCell(Builder(
+                        builder: (context) => cellEditor(context, r, ci)))
+                ]),
             ],
           ),
         ),
@@ -2007,7 +2440,10 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
                       for (var r = 0; r < dataRows.length; r++)
                         {
                           'id': dataRows[r]['id'] ?? '$r',
-                          'values': [for (var ci = 0; ci < columns.length; ci++) cellValue(r, ci)],
+                          'values': [
+                            for (var ci = 0; ci < columns.length; ci++)
+                              cellValue(r, ci)
+                          ],
                         },
                     ];
                     ctx.setValue(tableName, rows);
@@ -2020,44 +2456,95 @@ Widget _buildEditableTable(BuildContext context, ElementNode node, RendererConte
   );
 }
 
-Widget _buildAreaChart(BuildContext context, ElementNode node, RendererContext ctx) {
-  return _ChartWidget(kind: _ChartKind.area, categories: ctx.strings(node.props['labels']), series: ctx.seriesNodes(node.props['series']), palette: ctx.theme.chartPalette, colors: ctx.chartColors, curve: node.stringOf('variant', 'natural'), xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null, yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null, height: node.props['height'] is num ? (node.props['height'] as num).toDouble() : null, density: node.stringOf('density', 'default'), condensed: node.props['condensed'] is bool ? node.props['condensed'] as bool : false, tickVariant: node.props['tickVariant'] is String ? node.stringOf('tickVariant') : null);
+Widget _buildAreaChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return _ChartWidget(
+      kind: _ChartKind.area,
+      categories: ctx.strings(node.props['labels']),
+      series: ctx.seriesNodes(node.props['series']),
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors,
+      curve: node.stringOf('variant', 'natural'),
+      xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null,
+      yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null,
+      height: node.props['height'] is num
+          ? (node.props['height'] as num).toDouble()
+          : null,
+      density: node.stringOf('density', 'default'),
+      condensed: node.props['condensed'] is bool
+          ? node.props['condensed'] as bool
+          : false,
+      tickVariant: node.props['tickVariant'] is String
+          ? node.stringOf('tickVariant')
+          : null);
 }
 
-Widget _buildRadarChart(BuildContext context, ElementNode node, RendererContext ctx) {
-  return RadarChartWidget(categories: ctx.strings(node.props['labels']), series: ctx.seriesNodes(node.props['series']), palette: ctx.theme.chartPalette, colors: ctx.chartColors);
+Widget _buildRadarChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return RadarChartWidget(
+      categories: ctx.strings(node.props['labels']),
+      series: ctx.seriesNodes(node.props['series']),
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors);
 }
 
-Widget _buildHorizontalBarChart(BuildContext context, ElementNode node, RendererContext ctx) {
-  return _ChartWidget(kind: _ChartKind.hbar, categories: ctx.strings(node.props['labels']), series: ctx.seriesNodes(node.props['series']), palette: ctx.theme.chartPalette, colors: ctx.chartColors, stacked: node.stringOf('variant') == 'stacked', xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null, yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null);
+Widget _buildHorizontalBarChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return _ChartWidget(
+      kind: _ChartKind.hbar,
+      categories: ctx.strings(node.props['labels']),
+      series: ctx.seriesNodes(node.props['series']),
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors,
+      stacked: node.stringOf('variant') == 'stacked',
+      xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null,
+      yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null);
 }
 
-Widget _buildRadialChart(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildRadialChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final radial = ctx.sliceData(node);
-  return RadialChartWidget(labels: radial.labels, values: radial.values, palette: ctx.theme.chartPalette, colors: ctx.chartColors);
+  return RadialChartWidget(
+      labels: radial.labels,
+      values: radial.values,
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors);
 }
 
-Widget _buildSingleStackedBarChart(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSingleStackedBarChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final stacked = ctx.sliceData(node);
-  return SingleStackedBarWidget(labels: stacked.labels, values: stacked.values, palette: ctx.theme.chartPalette, colors: ctx.chartColors);
+  return SingleStackedBarWidget(
+      labels: stacked.labels,
+      values: stacked.values,
+      palette: ctx.theme.chartPalette,
+      colors: ctx.chartColors);
 }
 
-Widget _buildScatterChart(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildScatterChart(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return _LabeledChart(
     xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null,
     yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null,
     colors: ctx.chartColors,
-    child: ScatterChartWidget(series: ctx.datasetNodes(node.props['datasets']), palette: ctx.theme.chartPalette, colors: ctx.chartColors),
+    child: ScatterChartWidget(
+        series: ctx.datasetNodes(node.props['datasets']),
+        palette: ctx.theme.chartPalette,
+        colors: ctx.chartColors),
   );
 }
 
-Widget _buildTagBlock(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildTagBlock(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final tagSize = switch (node.stringOf('size', 'md')) {
     'sm' => 11.0,
     'lg' => 15.0,
     _ => 13.0,
   };
-  return Wrap(spacing: 8, children: [for (final tag in ctx.strings(node.props['tags'])) Chip(label: Text(tag, style: TextStyle(fontSize: tagSize)))]);
+  return Wrap(spacing: 8, children: [
+    for (final tag in ctx.strings(node.props['tags']))
+      Chip(label: Text(tag, style: TextStyle(fontSize: tagSize)))
+  ]);
 }
 
 Widget _buildTag(BuildContext context, ElementNode node, RendererContext ctx) {
@@ -2076,12 +2563,15 @@ Widget _buildTag(BuildContext context, ElementNode node, RendererContext ctx) {
   };
   return Chip(
     label: Text(node.stringOf('text'), style: TextStyle(fontSize: tagFontSize)),
-    avatar: _iconFromProp(node.props['icon']) != null ? Icon(_iconFromProp(node.props['icon'])!, size: 18) : null,
+    avatar: _iconFromProp(node.props['icon']) != null
+        ? Icon(_iconFromProp(node.props['icon'])!, size: 18)
+        : null,
     backgroundColor: tagColor,
   );
 }
 
-Widget _buildEntityList(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildEntityList(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // rows are {left, right, rightVariant?} maps; rightVariant
   // 'number' renders the trailing value in tabular figures, as
   // in React. header/footer are row objects.
@@ -2090,18 +2580,25 @@ Widget _buildEntityList(BuildContext context, ElementNode node, RendererContext 
     // rightVariant styles only the trailing value, as in React;
     // the left title never gets tabular figures.
     final isNumber = map['rightVariant'] == 'number';
-    final titleStyle = bold ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    final titleStyle =
+        bold ? const TextStyle(fontWeight: FontWeight.bold) : null;
     final trailingStyle = (bold || isNumber)
         ? TextStyle(
             fontWeight: bold ? FontWeight.bold : null,
-            fontFeatures: isNumber ? const [FontFeature.tabularFigures()] : null,
+            fontFeatures:
+                isNumber ? const [FontFeature.tabularFigures()] : null,
           )
         : null;
     return ListTile(
       dense: entityDense,
       leading: const CircleAvatar(child: Icon(Icons.person, size: 18)),
-      title: Text(map['left'] is String ? map['left'] as String : '', style: titleStyle),
-      trailing: Text(map['right'] is String ? map['right'] as String : (map['right'] == null ? '' : '${map['right']}'), style: trailingStyle),
+      title: Text(map['left'] is String ? map['left'] as String : '',
+          style: titleStyle),
+      trailing: Text(
+          map['right'] is String
+              ? map['right'] as String
+              : (map['right'] == null ? '' : '${map['right']}'),
+          style: trailingStyle),
     );
   }
 
@@ -2122,22 +2619,50 @@ Widget _buildEntityList(BuildContext context, ElementNode node, RendererContext 
   return Column(children: entityChildren);
 }
 
-Widget _buildMetricIndicatorInline(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildMetricIndicatorInline(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(children: [Text('${node.props['value']}', style: const TextStyle(fontWeight: FontWeight.bold)), if (node.props['subtext'] is String) Padding(padding: const EdgeInsets.only(left: 8), child: Text(node.stringOf('subtext'), style: const TextStyle(color: Colors.grey))), ctx.trendWidget(node.props['trend'])]),
+    child: Row(children: [
+      Text('${node.props['value']}',
+          style: const TextStyle(fontWeight: FontWeight.bold)),
+      if (node.props['subtext'] is String)
+        Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Text(node.stringOf('subtext'),
+                style: const TextStyle(color: Colors.grey))),
+      ctx.trendWidget(node.props['trend'])
+    ]),
   );
 }
 
-Widget _buildMetricIndicatorWithStrikethrough(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildMetricIndicatorWithStrikethrough(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(children: [if (node.props['previousValue'] is String) Padding(padding: const EdgeInsets.only(right: 8), child: Text(node.stringOf('previousValue'), style: const TextStyle(decoration: TextDecoration.lineThrough, color: Colors.grey))), Text('${node.props['value']}', style: const TextStyle(fontWeight: FontWeight.bold)), if (node.props['subtext'] is String) Padding(padding: const EdgeInsets.only(left: 8), child: Text(node.stringOf('subtext'), style: const TextStyle(color: Colors.grey))), ctx.trendWidget(node.props['trend'])]),
+    child: Row(children: [
+      if (node.props['previousValue'] is String)
+        Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(node.stringOf('previousValue'),
+                style: const TextStyle(
+                    decoration: TextDecoration.lineThrough,
+                    color: Colors.grey))),
+      Text('${node.props['value']}',
+          style: const TextStyle(fontWeight: FontWeight.bold)),
+      if (node.props['subtext'] is String)
+        Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Text(node.stringOf('subtext'),
+                style: const TextStyle(color: Colors.grey))),
+      ctx.trendWidget(node.props['trend'])
+    ]),
   );
 }
 
 // ---- Form (remaining) ----
-Widget _buildFormControl(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildFormControl(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // The mapper does not enforce the input union: any node is
   // accepted as `input`. Rules are validated live with
   // validateRules, but only for touched fields: a field counts
@@ -2150,7 +2675,8 @@ Widget _buildFormControl(BuildContext context, ElementNode node, RendererContext
   // directly for submit-time validation.
   final inputNode = node.nodeOf('input');
   final inputRules = inputNode?.props['rules'];
-  final requiredMark = inputRules is Map && inputRules['required'] == true ? ' *' : '';
+  final requiredMark =
+      inputRules is Map && inputRules['required'] == true ? ' *' : '';
   String? validationError;
   if (inputNode != null && inputRules is Map) {
     final inputName = inputNode.stringOf('name');
@@ -2165,38 +2691,62 @@ Widget _buildFormControl(BuildContext context, ElementNode node, RendererContext
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [Text('${node.stringOf('label')}$requiredMark', style: const TextStyle(fontWeight: FontWeight.bold)), if (inputNode != null) ctx.buildNode(inputNode), if (validationError != null) Text(validationError, style: const TextStyle(color: Colors.red, fontSize: 13)), if (node.props['hint'] is String) Text(node.stringOf('hint'), style: const TextStyle(color: Colors.grey, fontSize: 13))],
+      children: [
+        Text('${node.stringOf('label')}$requiredMark',
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+        if (inputNode != null) ctx.buildNode(inputNode),
+        if (validationError != null)
+          Text(validationError,
+              style: const TextStyle(color: Colors.red, fontSize: 13)),
+        if (node.props['hint'] is String)
+          Text(node.stringOf('hint'),
+              style: const TextStyle(color: Colors.grey, fontSize: 13))
+      ],
     ),
   );
 }
 
-Widget _buildLabel(BuildContext context, ElementNode node, RendererContext ctx) {
-  return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(node.stringOf('text'), style: const TextStyle(fontWeight: FontWeight.bold)));
+Widget _buildLabel(
+    BuildContext context, ElementNode node, RendererContext ctx) {
+  return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(node.stringOf('text'),
+          style: const TextStyle(fontWeight: FontWeight.bold)));
 }
 
-Widget _buildTextArea(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildTextArea(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final areaKey = node.stringOf('name');
-  final initial = ctx.stateHas(areaKey) ? '${ctx.stateValue(areaKey)}' : (node.props['value'] == null ? '' : '${node.props['value']}');
+  final initial = ctx.stateHas(areaKey)
+      ? '${ctx.stateValue(areaKey)}'
+      : (node.props['value'] == null ? '' : '${node.props['value']}');
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: _SyncedTextField(
       value: initial,
-      maxLines: node.props['rows'] is num ? (node.props['rows'] as num).toInt() : 4,
+      maxLines:
+          node.props['rows'] is num ? (node.props['rows'] as num).toInt() : 4,
       enabled: !ctx.isStreaming,
-      decoration: InputDecoration(hintText: node.props['placeholder'] is String ? node.stringOf('placeholder') : null, border: const OutlineInputBorder()),
+      decoration: InputDecoration(
+          hintText: node.props['placeholder'] is String
+              ? node.stringOf('placeholder')
+              : null,
+          border: const OutlineInputBorder()),
       onChanged: (v) => ctx.setValue(areaKey, v),
       onBlur: () => ctx.markTouched(areaKey),
     ),
   );
 }
 
-Widget _buildDatePicker(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildDatePicker(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // mode range uses showDateRangePicker and stores a
   // {from, to} map of yyyy-MM-dd strings, mirroring React's
   // DateRange {from, to} value shape.
   final dateKey = node.stringOf('name');
   if (node.stringOf('mode', 'single') == 'range') {
-    final raw = ctx.stateHas(dateKey) ? ctx.stateValue(dateKey) : node.props['value'];
+    final raw =
+        ctx.stateHas(dateKey) ? ctx.stateValue(dateKey) : node.props['value'];
     return DateRangeField(
       stateKey: dateKey,
       value: raw is Map ? raw : null,
@@ -2206,7 +2756,9 @@ Widget _buildDatePicker(BuildContext context, ElementNode node, RendererContext 
       },
     );
   }
-  final value = ctx.stateHas(dateKey) ? '${ctx.stateValue(dateKey)}' : (node.props['value'] is String ? node.stringOf('value') : null);
+  final value = ctx.stateHas(dateKey)
+      ? '${ctx.stateValue(dateKey)}'
+      : (node.props['value'] is String ? node.stringOf('value') : null);
   return DatePickerField(
     stateKey: dateKey,
     value: value,
@@ -2217,21 +2769,31 @@ Widget _buildDatePicker(BuildContext context, ElementNode node, RendererContext 
   );
 }
 
-Widget _buildSlider(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSlider(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // Value is an array of numbers; single-thumb use takes the
   // first element, and writes back a one-element array.
   final sliderKey = node.stringOf('name');
-  final sliderNumbers = ctx.numbers(ctx.stateHas(sliderKey) ? ctx.stateValue(sliderKey) : (node.props['value'] ?? node.props['defaultValue']));
-  final sliderMin = node.props['min'] is num ? (node.props['min'] as num).toDouble() : 0.0;
-  final sliderMax = node.props['max'] is num ? (node.props['max'] as num).toDouble() : 100.0;
-  final sliderStep = node.props['step'] is num ? (node.props['step'] as num).toDouble() : null;
+  final sliderNumbers = ctx.numbers(ctx.stateHas(sliderKey)
+      ? ctx.stateValue(sliderKey)
+      : (node.props['value'] ?? node.props['defaultValue']));
+  final sliderMin =
+      node.props['min'] is num ? (node.props['min'] as num).toDouble() : 0.0;
+  final sliderMax =
+      node.props['max'] is num ? (node.props['max'] as num).toDouble() : 100.0;
+  final sliderStep =
+      node.props['step'] is num ? (node.props['step'] as num).toDouble() : null;
   return SliderField(
     label: node.props['label'] is String ? node.stringOf('label') : null,
     stateKey: sliderKey,
     value: sliderNumbers.isNotEmpty ? sliderNumbers.first : sliderMin,
     min: sliderMin,
     max: sliderMax,
-    divisions: node.stringOf('variant') == 'discrete' && sliderStep != null && sliderStep > 0 ? ((sliderMax - sliderMin) / sliderStep).round().clamp(1, 1000000) : null,
+    divisions: node.stringOf('variant') == 'discrete' &&
+            sliderStep != null &&
+            sliderStep > 0
+        ? ((sliderMax - sliderMin) / sliderStep).round().clamp(1, 1000000)
+        : null,
     enabled: !ctx.isStreaming,
     onChanged: (k, v) {
       if (k != null) ctx.setValue(k, [v]);
@@ -2239,7 +2801,8 @@ Widget _buildSlider(BuildContext context, ElementNode node, RendererContext ctx)
   );
 }
 
-Widget _buildCheckBoxGroup(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCheckBoxGroup(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final checkKey = node.stringOf('name');
   return MultiSelectGroupWidget(
     items: node.nodesOf('items'),
@@ -2252,7 +2815,8 @@ Widget _buildCheckBoxGroup(BuildContext context, ElementNode node, RendererConte
   );
 }
 
-Widget _buildSwitchGroup(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSwitchGroup(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final switchKey = node.stringOf('name');
   return SwitchGroupWidget(
     items: node.nodesOf('items'),
@@ -2266,12 +2830,15 @@ Widget _buildSwitchGroup(BuildContext context, ElementNode node, RendererContext
   );
 }
 
-Widget _buildRadioGroup(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildRadioGroup(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final radioKey = node.stringOf('name');
   return SingleSelectGroupWidget(
     items: node.nodesOf('items'),
     stateKey: radioKey,
-    stateValue: ctx.stateHas(radioKey) ? ctx.stateValue(radioKey) : node.props['defaultValue'],
+    stateValue: ctx.stateHas(radioKey)
+        ? ctx.stateValue(radioKey)
+        : node.props['defaultValue'],
     enabled: !ctx.isStreaming,
     onChanged: (k, v) {
       if (k != null) ctx.setValue(k, v);
@@ -2279,12 +2846,15 @@ Widget _buildRadioGroup(BuildContext context, ElementNode node, RendererContext 
   );
 }
 
-Widget _buildOptionCards(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildOptionCards(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final cardsKey = node.stringOf('name');
   return SingleSelectGroupWidget(
     items: node.nodesOf('items'),
     stateKey: cardsKey,
-    stateValue: ctx.stateHas(cardsKey) ? ctx.stateValue(cardsKey) : node.props['defaultValue'],
+    stateValue: ctx.stateHas(cardsKey)
+        ? ctx.stateValue(cardsKey)
+        : node.props['defaultValue'],
     multi: node.stringOf('type', 'single') == 'multiple',
     asCards: true,
     buildNode: ctx.buildNode,
@@ -2296,15 +2866,18 @@ Widget _buildOptionCards(BuildContext context, ElementNode node, RendererContext
 }
 
 // ---- Actions (remaining) ----
-Widget _buildButtons(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildButtons(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final buttons = [for (final c in node.nodesOf('buttons')) ctx.buildNode(c)];
   if (node.stringOf('direction', 'row') == 'column') {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons);
   }
   return Wrap(spacing: 8, children: buttons);
 }
 
-Widget _buildIconButton(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildIconButton(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   // icon is an Icon node (React Icon ref) or a string name;
   // name is used as the tooltip.
   final iconButtonSize = switch (node.stringOf('size', 'medium')) {
@@ -2321,16 +2894,23 @@ Widget _buildIconButton(BuildContext context, ElementNode node, RendererContext 
   return Tooltip(
     message: node.stringOf('name'),
     child: IconButton(
-      icon: Icon(_iconFromProp(node.props['icon']) ?? Icons.circle, size: iconButtonSize),
+      icon: Icon(_iconFromProp(node.props['icon']) ?? Icons.circle,
+          size: iconButtonSize),
       color: iconButtonColor,
-      style: node.stringOf('shape', 'circle') == 'square' ? IconButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))) : null,
-      onPressed: ctx.isStreaming ? null : () => ctx.dispatch(node.props['action']),
+      style: node.stringOf('shape', 'circle') == 'square'
+          ? IconButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4)))
+          : null,
+      onPressed:
+          ctx.isStreaming ? null : () => ctx.dispatch(node.props['action']),
     ),
   );
 }
 
 // ---- Dialogue (remaining) ----
-Widget _buildListBlock(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildListBlock(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final listItems = node.nodesOf('items');
   Widget listBody;
   if (node.stringOf('variant', '') == 'number') {
@@ -2340,36 +2920,59 @@ Widget _buildListBlock(BuildContext context, ElementNode node, RendererContext c
     final useCustom = ctx.hasCustomBuilder('ListItem');
     listBody = Column(
       children: [
-        for (var i = 0; i < listItems.length; i++) useCustom ? ctx.buildNode(listItems[i]) : ctx.numberedListTile(listItems[i], i + 1),
+        for (var i = 0; i < listItems.length; i++)
+          useCustom
+              ? ctx.buildNode(listItems[i])
+              : ctx.numberedListTile(listItems[i], i + 1),
       ],
     );
   } else {
     listBody = Column(children: [for (final c in listItems) ctx.buildNode(c)]);
   }
   if (node.stringOf('size', 'default') == 'small') {
-    listBody = ListTileTheme(data: const ListTileThemeData(dense: true), child: listBody);
+    listBody = ListTileTheme(
+        data: const ListTileThemeData(dense: true), child: listBody);
   }
   return listBody;
 }
 
-Widget _buildListItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildListItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final listImage = node.props['image'];
   Widget? listLeading;
   if (listImage is Map && listImage['src'] is String) {
-    final alt = listImage['alt'] is String ? listImage['alt'] as String : '图片加载失败';
+    final alt =
+        listImage['alt'] is String ? listImage['alt'] as String : '图片加载失败';
     listLeading = ClipRRect(
       borderRadius: BorderRadius.circular(6),
-      child: Image.network(listImage['src'] as String, width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(width: 48, height: 48, color: Colors.grey.shade200, alignment: Alignment.center, child: Text(alt, style: const TextStyle(fontSize: 10)))),
+      child: Image.network(listImage['src'] as String,
+          width: 48,
+          height: 48,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => Container(
+              width: 48,
+              height: 48,
+              color: Colors.grey.shade200,
+              alignment: Alignment.center,
+              child: Text(alt, style: const TextStyle(fontSize: 10)))),
     );
   }
   return ListTile(
     leading: listLeading ?? const Text('•'),
     title: Text(node.stringOf('title')),
-    subtitle: node.props['subtitle'] is String ? Text(node.stringOf('subtitle')) : null,
-    trailing: node.props['actionLabel'] is String
-        ? TextButton(onPressed: ctx.isStreaming ? null : () => ctx.dispatch(node.props['action']), child: Text(node.stringOf('actionLabel')))
+    subtitle: node.props['subtitle'] is String
+        ? Text(node.stringOf('subtitle'))
         : null,
-    onTap: node.props['action'] != null && node.props['actionLabel'] is! String ? () => ctx.dispatch(node.props['action']) : null,
+    trailing: node.props['actionLabel'] is String
+        ? TextButton(
+            onPressed: ctx.isStreaming
+                ? null
+                : () => ctx.dispatch(node.props['action']),
+            child: Text(node.stringOf('actionLabel')))
+        : null,
+    onTap: node.props['action'] != null && node.props['actionLabel'] is! String
+        ? () => ctx.dispatch(node.props['action'])
+        : null,
   );
 }
 
@@ -2377,37 +2980,54 @@ Widget _buildListItem(BuildContext context, ElementNode node, RendererContext ct
 // Blocks share items/layout/responsive/action/gap (React 0.18.1
 // schemas); `responsive` switches the grid between container
 // breakpoints (see _cardGrid).
-Widget _buildCardBlock(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCardBlock(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return ctx.cardBlock(node);
 }
 
-Widget _buildSnippetCardItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildSnippetCardItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final lhs = node.nodeOf('lhs');
   final rhs = node.nodeOf('rhs');
-  return ctx.cardItemCard([if (lhs != null) ctx.buildNode(lhs), if (rhs != null) ctx.buildNode(rhs)]);
+  return ctx.cardItemCard([
+    if (lhs != null) ctx.buildNode(lhs),
+    if (rhs != null) ctx.buildNode(rhs)
+  ]);
 }
 
-Widget _buildOverviewCardItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildOverviewCardItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final top = node.nodeOf('top');
   final bottom = node.nodeOf('bottom');
-  return ctx.cardItemCard([if (top != null) ctx.buildNode(top), if (bottom != null) ctx.buildNode(bottom)]);
+  return ctx.cardItemCard([
+    if (top != null) ctx.buildNode(top),
+    if (bottom != null) ctx.buildNode(bottom)
+  ]);
 }
 
-Widget _buildContextCardItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildContextCardItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   return ctx.bgCardItem(
     node,
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (node.props['title'] is String) Text(node.stringOf('title'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        if (node.props['title'] is String)
+          Text(node.stringOf('title'),
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         if (node.nodeOf('title') != null) ctx.buildNode(node.nodeOf('title')!),
-        if (node.props['body'] is String) Padding(padding: const EdgeInsets.only(top: 4), child: Text(node.stringOf('body'))),
+        if (node.props['body'] is String)
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(node.stringOf('body'))),
       ],
     ),
   );
 }
 
-Widget _buildCompositeCardItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildCompositeCardItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final header = node.nodeOf('header');
   final footer = node.props['footer'];
   final price = footer is Map ? footer['price'] : null;
@@ -2418,19 +3038,28 @@ Widget _buildCompositeCardItem(BuildContext context, ElementNode node, RendererC
     if (price is ElementNode || button is ElementNode)
       Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Row(children: [if (price is ElementNode) Expanded(child: ctx.buildNode(price)), if (button is ElementNode) ctx.buildNode(button)]),
+        child: Row(children: [
+          if (price is ElementNode) Expanded(child: ctx.buildNode(price)),
+          if (button is ElementNode) ctx.buildNode(button)
+        ]),
       ),
   ]);
 }
 
-Widget _buildVisualCardItem(BuildContext context, ElementNode node, RendererContext ctx) {
+Widget _buildVisualCardItem(
+    BuildContext context, ElementNode node, RendererContext ctx) {
   final body = node.nodeOf('body');
   final tag = node.nodeOf('tag');
   return ctx.bgCardItem(
     node,
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [if (body != null) ctx.buildNode(body), if (tag != null) Padding(padding: const EdgeInsets.only(top: 6), child: ctx.buildNode(tag))],
+      children: [
+        if (body != null) ctx.buildNode(body),
+        if (tag != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 6), child: ctx.buildNode(tag))
+      ],
     ),
   );
 }
@@ -2439,7 +3068,11 @@ Widget _buildVisualCardItem(BuildContext context, ElementNode node, RendererCont
 /// and muted. The color comes from the chart theme (axisText), not
 /// a hardcoded grey, so labels stay readable on dark themes.
 class _LabeledChart extends StatelessWidget {
-  const _LabeledChart({required this.child, this.xLabel, this.yLabel, this.colors = const ChartColors()});
+  const _LabeledChart(
+      {required this.child,
+      this.xLabel,
+      this.yLabel,
+      this.colors = const ChartColors()});
   final Widget child;
   final String? xLabel;
   final String? yLabel;
@@ -2450,9 +3083,18 @@ class _LabeledChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (yLabel != null) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(yLabel!, style: TextStyle(color: colors.axisText, fontSize: 12))),
+        if (yLabel != null)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(yLabel!,
+                  style: TextStyle(color: colors.axisText, fontSize: 12))),
         child,
-        if (xLabel != null) Padding(padding: const EdgeInsets.only(top: 4), child: Center(child: Text(xLabel!, style: TextStyle(color: colors.axisText, fontSize: 12)))),
+        if (xLabel != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Center(
+                  child: Text(xLabel!,
+                      style: TextStyle(color: colors.axisText, fontSize: 12)))),
       ],
     );
   }
@@ -2467,7 +3109,11 @@ class _LabeledChart extends StatelessWidget {
 /// didUpdateWidget), and a closed dialog never re-opens on a later
 /// rebuild of the same statement.
 class _ModalWidget extends StatefulWidget {
-  const _ModalWidget({required this.node, required this.buildNode, this.open = true, this.size = 'md'});
+  const _ModalWidget(
+      {required this.node,
+      required this.buildNode,
+      this.open = true,
+      this.size = 'md'});
   final ElementNode node;
   final Widget Function(ElementNode) buildNode;
   final bool open;
@@ -2540,7 +3186,9 @@ class _ModalWidgetState extends State<_ModalWidget> {
     // The bump is deferred to post-frame: didUpdateWidget runs
     // during the parent build, and notifying the route's listener
     // synchronously would mark it dirty mid-build.
-    if (_dialogShown && widget.node.statementId == oldWidget.node.statementId && !_contentBumpScheduled) {
+    if (_dialogShown &&
+        widget.node.statementId == oldWidget.node.statementId &&
+        !_contentBumpScheduled) {
       _contentBumpScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _contentBumpScheduled = false;
@@ -2565,7 +3213,9 @@ class _ModalWidgetState extends State<_ModalWidget> {
       showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: widget.node.props['title'] is String ? Text(widget.node.stringOf('title')) : null,
+          title: widget.node.props['title'] is String
+              ? Text(widget.node.stringOf('title'))
+              : null,
           content: SizedBox(
             width: dialogWidth,
             child: SingleChildScrollView(
@@ -2574,13 +3224,20 @@ class _ModalWidgetState extends State<_ModalWidget> {
                 builder: (context, _, __) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [for (final c in widget.node.nodesOf('children')) widget.buildNode(c)],
+                    children: [
+                      for (final c in widget.node.nodesOf('children'))
+                        widget.buildNode(c)
+                    ],
                   );
                 },
               ),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('关闭'))],
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('关闭'))
+          ],
         ),
       ).then((_) {
         if (_reopenAfterClose) {
@@ -2610,7 +3267,9 @@ class _Skeleton extends StatelessWidget {
           Container(
             height: 16,
             margin: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(8)),
           ),
       ],
     );
@@ -2636,7 +3295,14 @@ class _MarkdownWidget extends StatelessWidget {
 // ---------------- Select / Chips ----------------
 
 class _SelectWidget extends StatelessWidget {
-  const _SelectWidget({required this.items, required this.stateKey, required this.stateValue, this.placeholder, this.size = 'medium', required this.onChanged, this.enabled = true});
+  const _SelectWidget(
+      {required this.items,
+      required this.stateKey,
+      required this.stateValue,
+      this.placeholder,
+      this.size = 'medium',
+      required this.onChanged,
+      this.enabled = true});
   final List<ElementNode> items;
   final String? stateKey;
   final Object? stateValue;
@@ -2650,7 +3316,8 @@ class _SelectWidget extends StatelessWidget {
     // No selection yet shows the placeholder rather than pre-selecting
     // the first item; React defaults the placeholder to "Select...".
     final values = items.map((o) => o.props['value']).toList();
-    final current = stateValue != null && values.contains(stateValue) ? stateValue : null;
+    final current =
+        stateValue != null && values.contains(stateValue) ? stateValue : null;
     final fontSize = switch (size) {
       'small' => 13.0,
       'large' => 17.0,
@@ -2661,8 +3328,14 @@ class _SelectWidget extends StatelessWidget {
       child: DropdownButtonFormField<Object>(
         initialValue: current,
         style: TextStyle(fontSize: fontSize),
-        decoration: InputDecoration(hintText: placeholder ?? 'Select...', border: const OutlineInputBorder()),
-        items: [for (final o in items) DropdownMenuItem(value: o.props['value'], child: Text(o.stringOf('label')))],
+        decoration: InputDecoration(
+            hintText: placeholder ?? 'Select...',
+            border: const OutlineInputBorder()),
+        items: [
+          for (final o in items)
+            DropdownMenuItem(
+                value: o.props['value'], child: Text(o.stringOf('label')))
+        ],
         onChanged: enabled ? (v) => onChanged(stateKey, v) : null,
       ),
     );
@@ -2670,7 +3343,13 @@ class _SelectWidget extends StatelessWidget {
 }
 
 class _ChipsWidget extends StatefulWidget {
-  const _ChipsWidget({required this.items, required this.stateKey, required this.stateValue, this.type = 'multiple', required this.onChanged, this.enabled = true});
+  const _ChipsWidget(
+      {required this.items,
+      required this.stateKey,
+      required this.stateValue,
+      this.type = 'multiple',
+      required this.onChanged,
+      this.enabled = true});
   final List<ElementNode> items;
   final String? stateKey;
   final Object? stateValue;
@@ -2703,8 +3382,12 @@ class _ChipsWidgetState extends State<_ChipsWidget> {
           ChoiceChip(
             label: Text(item.stringOf('label')),
             // icon is an Icon node (React Icon ref) or a string name.
-            avatar: _iconFromProp(item.props['icon']) != null ? Icon(_iconFromProp(item.props['icon'])!, size: 18) : null,
-            selected: multi ? selectedSet.contains(item.props['value']) : selectedSingle == item.props['value'],
+            avatar: _iconFromProp(item.props['icon']) != null
+                ? Icon(_iconFromProp(item.props['icon'])!, size: 18)
+                : null,
+            selected: multi
+                ? selectedSet.contains(item.props['value'])
+                : selectedSingle == item.props['value'],
             onSelected: (widget.enabled && item.props['disabled'] != true)
                 ? (v) {
                     final value = item.props['value'];
@@ -2757,10 +3440,14 @@ String _serializeValue(Object? value) {
   if (value is num || value is bool) return value.toString();
   if (value is ElementNode) {
     final keys = value.props.keys.toList()..sort();
-    final props = keys.map((k) => '${jsonEncode(k)}:${_serializeValue(value.props[k])}').join(',');
+    final props = keys
+        .map((k) => '${jsonEncode(k)}:${_serializeValue(value.props[k])}')
+        .join(',');
     return '{"component":${jsonEncode(value.component)},"props":{$props}}';
   }
-  if (value is ActionValue) return 'Action(${jsonEncode(value.name)},[${value.args.map(_serializeValue).join(',')}])';
+  if (value is ActionValue) {
+    return 'Action(${jsonEncode(value.name)},[${value.args.map(_serializeValue).join(',')}])';
+  }
   if (value is QueryFailed) return 'QueryFailed(${jsonEncode(value.tool)})';
   if (value is QueryLoading) return 'QueryLoading';
   if (value is List) return '[${value.map(_serializeValue).join(',')}]';
@@ -2772,7 +3459,10 @@ String _serializeValue(Object? value) {
 }
 
 class _TabsWidget extends StatefulWidget {
-  const _TabsWidget({required this.items, required this.buildNode, required this.isStreaming});
+  const _TabsWidget(
+      {required this.items,
+      required this.buildNode,
+      required this.isStreaming});
   final List<ElementNode> items;
   final Widget Function(ElementNode) buildNode;
   final bool isStreaming;
@@ -2780,7 +3470,8 @@ class _TabsWidget extends StatefulWidget {
   State<_TabsWidget> createState() => _TabsWidgetState();
 }
 
-class _TabsWidgetState extends State<_TabsWidget> with TickerProviderStateMixin {
+class _TabsWidgetState extends State<_TabsWidget>
+    with TickerProviderStateMixin {
   // TickerProviderStateMixin (not the single-ticker variant): the
   // TabController is recreated whenever the tab count changes, and a
   // SingleTickerProviderStateMixin only ever hands out one ticker.
@@ -2802,7 +3493,8 @@ class _TabsWidgetState extends State<_TabsWidget> with TickerProviderStateMixin 
   static Map<String, int> _contentSizes(List<ElementNode> items) {
     final sizes = <String, int>{};
     for (var i = 0; i < items.length; i++) {
-      sizes[_tabKey(items[i], i)] = _serializeValue(items[i].nodesOf('content')).length;
+      sizes[_tabKey(items[i], i)] =
+          _serializeValue(items[i].nodesOf('content')).length;
     }
     return sizes;
   }
@@ -2847,9 +3539,11 @@ class _TabsWidgetState extends State<_TabsWidget> with TickerProviderStateMixin 
     _prevContentSizes = sizes;
     final prev = _controller?.index ?? 0;
     if (oldWidget.items.length != widget.items.length) {
-      final initialIndex = followIndex ?? (prev < widget.items.length ? prev : 0);
+      final initialIndex =
+          followIndex ?? (prev < widget.items.length ? prev : 0);
       _controller?.dispose();
-      _controller = TabController(length: widget.items.length, vsync: this, initialIndex: initialIndex);
+      _controller = TabController(
+          length: widget.items.length, vsync: this, initialIndex: initialIndex);
       _controller!.addListener(_onControllerChanged);
       _lastSeenIndex = initialIndex;
     } else if (followIndex != null && followIndex != _controller?.index) {
@@ -2879,7 +3573,9 @@ class _TabsWidgetState extends State<_TabsWidget> with TickerProviderStateMixin 
           controller: controller,
           isScrollable: true,
           onTap: (_) => _userHasInteracted = true,
-          tabs: [for (final item in widget.items) Tab(text: item.stringOf('trigger'))],
+          tabs: [
+            for (final item in widget.items) Tab(text: item.stringOf('trigger'))
+          ],
         ),
         SizedBox(
           height: 300,
@@ -2890,7 +3586,10 @@ class _TabsWidgetState extends State<_TabsWidget> with TickerProviderStateMixin 
                 SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [for (final c in item.nodesOf('content')) widget.buildNode(c)],
+                    children: [
+                      for (final c in item.nodesOf('content'))
+                        widget.buildNode(c)
+                    ],
                   ),
                 ),
             ],
@@ -2905,10 +3604,30 @@ class _TabsWidgetState extends State<_TabsWidget> with TickerProviderStateMixin 
 
 enum _ChartKind { bar, line, area, hbar }
 
-const _palette = [Colors.blue, Colors.green, Colors.orange, Colors.purple, Colors.teal, Colors.red];
+const _palette = [
+  Colors.blue,
+  Colors.green,
+  Colors.orange,
+  Colors.purple,
+  Colors.teal,
+  Colors.red
+];
 
 class _ChartWidget extends StatelessWidget {
-  const _ChartWidget({required this.kind, required this.categories, required this.series, this.palette = _palette, this.stacked = false, this.curve, this.xLabel, this.yLabel, this.height, this.density = 'default', this.condensed = false, this.tickVariant, this.colors = const ChartColors()});
+  const _ChartWidget(
+      {required this.kind,
+      required this.categories,
+      required this.series,
+      this.palette = _palette,
+      this.stacked = false,
+      this.curve,
+      this.xLabel,
+      this.yLabel,
+      this.height,
+      this.density = 'default',
+      this.condensed = false,
+      this.tickVariant,
+      this.colors = const ChartColors()});
   final _ChartKind kind;
   final List<String> categories;
   final List<ElementNode> series;
@@ -2927,20 +3646,64 @@ class _ChartWidget extends StatelessWidget {
     final Widget chart;
     switch (kind) {
       case _ChartKind.bar:
-        chart = BarChartWidget(categories: categories, series: series, palette: palette, stacked: stacked, height: height ?? 220, density: density, condensed: condensed, tickVariant: tickVariant, colors: colors);
+        chart = BarChartWidget(
+            categories: categories,
+            series: series,
+            palette: palette,
+            stacked: stacked,
+            height: height ?? 220,
+            density: density,
+            condensed: condensed,
+            tickVariant: tickVariant,
+            colors: colors);
       case _ChartKind.hbar:
-        chart = BarChartWidget(categories: categories, series: series, palette: palette, horizontal: true, stacked: stacked, height: height ?? 220, colors: colors);
+        chart = BarChartWidget(
+            categories: categories,
+            series: series,
+            palette: palette,
+            horizontal: true,
+            stacked: stacked,
+            height: height ?? 220,
+            colors: colors);
       case _ChartKind.line:
-        chart = LineChartWidget(categories: categories, series: series, palette: palette, curved: curve == 'natural', step: curve == 'step', height: height ?? 220, density: density, condensed: condensed, tickVariant: tickVariant, colors: colors);
+        chart = LineChartWidget(
+            categories: categories,
+            series: series,
+            palette: palette,
+            curved: curve == 'natural',
+            step: curve == 'step',
+            height: height ?? 220,
+            density: density,
+            condensed: condensed,
+            tickVariant: tickVariant,
+            colors: colors);
       case _ChartKind.area:
-        chart = LineChartWidget(categories: categories, series: series, palette: palette, area: true, curved: curve == 'natural', step: curve == 'step', height: height ?? 220, density: density, condensed: condensed, tickVariant: tickVariant, colors: colors);
+        chart = LineChartWidget(
+            categories: categories,
+            series: series,
+            palette: palette,
+            area: true,
+            curved: curve == 'natural',
+            step: curve == 'step',
+            height: height ?? 220,
+            density: density,
+            condensed: condensed,
+            tickVariant: tickVariant,
+            colors: colors);
     }
-    return _LabeledChart(xLabel: xLabel, yLabel: yLabel, colors: colors, child: chart);
+    return _LabeledChart(
+        xLabel: xLabel, yLabel: yLabel, colors: colors, child: chart);
   }
 }
 
 class _PieWidget extends StatelessWidget {
-  const _PieWidget({required this.labels, required this.values, this.variant = 'pie', this.appearance = 'circular', this.palette = _palette, this.colors = const ChartColors()});
+  const _PieWidget(
+      {required this.labels,
+      required this.values,
+      this.variant = 'pie',
+      this.appearance = 'circular',
+      this.palette = _palette,
+      this.colors = const ChartColors()});
   final List<String> labels;
   final List<double?> values;
   final String variant;
@@ -2948,5 +3711,11 @@ class _PieWidget extends StatelessWidget {
   final List<Color> palette;
   final ChartColors colors;
   @override
-  Widget build(BuildContext context) => PieChartWidget(labels: labels, values: values, variant: variant, appearance: appearance, palette: palette, colors: colors);
+  Widget build(BuildContext context) => PieChartWidget(
+      labels: labels,
+      values: values,
+      variant: variant,
+      appearance: appearance,
+      palette: palette,
+      colors: colors);
 }

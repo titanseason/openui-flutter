@@ -97,7 +97,8 @@ ProgramSources? dataSources(ParseResult result) {
   if (cached != null) return cached;
   final program = parsedProgramOf(result);
   if (program == null) return null;
-  final built = _DataSourcesBuilder(program.statements, program.library).build();
+  final built =
+      _DataSourcesBuilder(program.statements, program.library).build();
   if (built != null) _sourcesCache[result] = built;
   return built;
 }
@@ -200,7 +201,8 @@ class _DataSourcesBuilder {
   /// upstream's entry rule (the one-shot parser's runtime fallback
   /// may pick a later candidate when the first fails to render; the
   /// static walk uses the first caller).
-  static Set<String> _computeOrphaned(Map<String, Expr> statements, OpenUILibrary library) {
+  static Set<String> _computeOrphaned(
+      Map<String, Expr> statements, OpenUILibrary library) {
     String? entry;
     final rootExpr = statements['root'];
     if (rootExpr != null && rootExpr is! QueryExpr) {
@@ -208,7 +210,8 @@ class _DataSourcesBuilder {
     } else {
       for (final stmt in statements.entries) {
         if (stmt.key.startsWith(r'$') || stmt.value is QueryExpr) continue;
-        if (stmt.value is CallExpr && (stmt.value as CallExpr).name == library.root) {
+        if (stmt.value is CallExpr &&
+            (stmt.value as CallExpr).name == library.root) {
           entry = stmt.key;
           break;
         }
@@ -218,7 +221,9 @@ class _DataSourcesBuilder {
     final reachable = <String>{};
     final queue = <String>[entry];
     for (final stmt in statements.entries) {
-      if (stmt.value is QueryExpr || stmt.key.startsWith(r'$')) queue.add(stmt.key);
+      if (stmt.value is QueryExpr || stmt.key.startsWith(r'$')) {
+        queue.add(stmt.key);
+      }
     }
     while (queue.isNotEmpty) {
       final name = queue.removeLast();
@@ -231,7 +236,10 @@ class _DataSourcesBuilder {
     }
     return {
       for (final stmt in statements.entries)
-        if (stmt.key != entry && !stmt.key.startsWith(r'$') && stmt.value is! QueryExpr && !reachable.contains(stmt.key))
+        if (stmt.key != entry &&
+            !stmt.key.startsWith(r'$') &&
+            stmt.value is! QueryExpr &&
+            !reachable.contains(stmt.key))
           stmt.key,
     };
   }
@@ -245,7 +253,8 @@ class _DataSourcesBuilder {
   /// arguments. Query and Mutation arguments and `$variable`
   /// defaults do touch, because upstream materializes those with the
   /// same context.
-  static void _reachableRefs(Expr e, Set<String> scope, OpenUILibrary library, Set<String> out) {
+  static void _reachableRefs(
+      Expr e, Set<String> scope, OpenUILibrary library, Set<String> out) {
     if (e is AtCallExpr && e.name == 'Each' && e.args.length >= 3) {
       final name = _boundName(e.args[1]);
       final inner = name == null ? scope : {...scope, name};
@@ -321,6 +330,7 @@ class _DataSourcesBuilder {
           _mergeLists(entry.state, inner.state);
         }
       }
+
       for (final entry in _components.values) {
         gather(entry);
       }
@@ -370,7 +380,8 @@ class _DataSourcesBuilder {
   }
 
   bool _isActionName(String name) =>
-      builtinActionNames.contains(name) || _library.actionsByName.containsKey(name);
+      builtinActionNames.contains(name) ||
+      _library.actionsByName.containsKey(name);
 
   /// Whether [e] is a lazy `@Each` loop: the only lazy function.
   /// (Upstream `isLoop`: a function call with `lazy` and at least
@@ -422,7 +433,8 @@ class _DataSourcesBuilder {
   // Into [out]; whether it leads to a query. `scope` holds names an
   // `@Each` binds, which shadow statements of the same name. A
   // component call is a child: listed, not read through.
-  bool _walk(Expr e, Set<String> scope, Map<String, _Binding> binds, _Found out) {
+  bool _walk(
+      Expr e, Set<String> scope, Map<String, _Binding> binds, _Found out) {
     if (e is CallExpr &&
         (builtinFunctionNames.contains(e.name) ||
             builtinActionNames.contains(e.name))) {
@@ -538,7 +550,9 @@ class _DataSourcesBuilder {
     }
     if (e is AtCallExpr && _isLoop(e)) {
       final name = _boundName(e.args[1]);
-      final inner = name == null ? bound : (Map.of(bound)..[name] = _Binding(e.args[0], bound));
+      final inner = name == null
+          ? bound
+          : (Map.of(bound)..[name] = _Binding(e.args[0], bound));
       for (var i = 0; i < e.args.length; i++) {
         if (i == 1) continue;
         _visit(e.args[i], i == 0 ? bound : inner);

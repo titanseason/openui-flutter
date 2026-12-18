@@ -25,7 +25,14 @@ List<List<int>>? _radarRuns(List<bool> present) {
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({required this.categories, required this.all, required this.palette, required this.maxV, this.hidden = const {}, this.area = false, this.colors = const ChartColors()});
+  _RadarPainter(
+      {required this.categories,
+      required this.all,
+      required this.palette,
+      required this.maxV,
+      this.hidden = const {},
+      this.area = false,
+      this.colors = const ChartColors()});
   final List<String> categories;
   final List<List<double?>> all;
   final List<Color> palette;
@@ -71,7 +78,8 @@ class _RadarPainter extends CustomPainter {
       canvas.drawLine(center, vertex(i, radius), gridPaint);
     }
     for (var i = 0; i < n; i++) {
-      _paintCenteredText(canvas, categories[i], vertex(i, radius + 14), fontSize: 11, colors: colors);
+      _paintCenteredText(canvas, categories[i], vertex(i, radius + 14),
+          fontSize: 11, colors: colors);
     }
     // Values scale relative to the largest entry, so the biggest
     // value always reaches the outer ring; all-zero data sits at
@@ -98,9 +106,12 @@ class _RadarPainter extends CustomPainter {
         if (a != null && b != null) {
           final pa = vertex(0, a * scale);
           final pb = vertex(1, b * scale);
-          canvas.drawLine(pa, pb, Paint()
-            ..color = color
-            ..strokeWidth = 2);
+          canvas.drawLine(
+              pa,
+              pb,
+              Paint()
+                ..color = color
+                ..strokeWidth = 2);
           canvas.drawCircle(pa, 3, dotPaint);
           canvas.drawCircle(pb, 3, dotPaint);
         } else if (a != null) {
@@ -121,15 +132,21 @@ class _RadarPainter extends CustomPainter {
             }
           }
           path.close();
-          if (area) canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.25));
-          canvas.drawPath(path, Paint()
-            ..color = color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2);
+          if (area) {
+            canvas.drawPath(
+                path, Paint()..color = color.withValues(alpha: 0.25));
+          }
+          canvas.drawPath(
+              path,
+              Paint()
+                ..color = color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2);
         } else {
           for (final run in runs) {
             if (run.length == 1) {
-              canvas.drawCircle(vertex(run.first, val(run.first)! * scale), 3, dotPaint);
+              canvas.drawCircle(
+                  vertex(run.first, val(run.first)! * scale), 3, dotPaint);
             } else {
               final pts = [for (final i in run) vertex(i, val(i)! * scale)];
               if (area) {
@@ -138,7 +155,8 @@ class _RadarPainter extends CustomPainter {
                   fan.lineTo(p.dx, p.dy);
                 }
                 fan.close();
-                canvas.drawPath(fan, Paint()..color = color.withValues(alpha: 0.25));
+                canvas.drawPath(
+                    fan, Paint()..color = color.withValues(alpha: 0.25));
               }
               final line = Path();
               for (var k = 0; k < pts.length; k++) {
@@ -148,10 +166,12 @@ class _RadarPainter extends CustomPainter {
                   line.lineTo(pts[k].dx, pts[k].dy);
                 }
               }
-              canvas.drawPath(line, Paint()
-                ..color = color
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2);
+              canvas.drawPath(
+                  line,
+                  Paint()
+                    ..color = color
+                    ..style = PaintingStyle.stroke
+                    ..strokeWidth = 2);
             }
           }
         }
@@ -162,4 +182,3 @@ class _RadarPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
-

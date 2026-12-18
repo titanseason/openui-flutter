@@ -56,7 +56,8 @@ void main() {
   });
 
   group('FormControl live errors', () {
-    Future<void> pumpForm(WidgetTester tester, String input, String label) async {
+    Future<void> pumpForm(
+        WidgetTester tester, String input, String label) async {
       await tester.pumpWidget(
         MaterialApp(
           home: SingleChildScrollView(
@@ -73,8 +74,10 @@ f = FormControl("$label", $input, "提示")
       await tester.pumpAndSettle();
     }
 
-    testWidgets('required error appears only after the field is touched', (tester) async {
-      await pumpForm(tester, 'Input("name", null, null, {"required": true})', '姓名');
+    testWidgets('required error appears only after the field is touched',
+        (tester) async {
+      await pumpForm(
+          tester, 'Input("name", null, null, {"required": true})', '姓名');
       expect(find.text('This field is required.'), findsNothing);
       await tester.enterText(find.byType(TextFormField), 'a');
       await tester.pump();
@@ -85,7 +88,8 @@ f = FormControl("$label", $input, "提示")
     });
 
     testWidgets('email error shows and clears with the value', (tester) async {
-      await pumpForm(tester, 'Input("email", null, null, {"email": true})', '邮箱');
+      await pumpForm(
+          tester, 'Input("email", null, null, {"email": true})', '邮箱');
       await tester.enterText(find.byType(TextFormField), 'bad');
       await tester.pump();
       expect(find.text('Enter a valid email address.'), findsOneWidget);
@@ -95,7 +99,8 @@ f = FormControl("$label", $input, "提示")
     });
 
     testWidgets('min/max errors follow the typed value', (tester) async {
-      await pumpForm(tester, 'Input("age", null, null, {"min": 10, "max": 20})', '年龄');
+      await pumpForm(
+          tester, 'Input("age", null, null, {"min": 10, "max": 20})', '年龄');
       await tester.enterText(find.byType(TextFormField), '5');
       await tester.pump();
       expect(find.text('Must be at least 10.'), findsOneWidget);
@@ -109,7 +114,8 @@ f = FormControl("$label", $input, "提示")
     });
 
     testWidgets('untouched declared values show no error', (tester) async {
-      await pumpForm(tester, 'Input("email", null, null, {"email": true}, "bad")', '邮箱');
+      await pumpForm(
+          tester, 'Input("email", null, null, {"email": true}, "bad")', '邮箱');
       expect(find.text('Enter a valid email address.'), findsNothing);
     });
   });

@@ -105,7 +105,8 @@ t = TextContent("v=" + (null == 0))
         '[1, 2] == "1,2"': 'v=true',
       };
       for (final entry in cases.entries) {
-        final r = run('root = Stack([t])\nt = TextContent("v=" + (${entry.key}))\n');
+        final r =
+            run('root = Stack([t])\nt = TextContent("v=" + (${entry.key}))\n');
         expect(
           r.root!.nodesOf('children')[0].stringOf('text'),
           entry.value,
@@ -124,7 +125,8 @@ t = TextContent("v=" + (null == 0))
         '[1, 2] == "1,2"': 'v=true',
       };
       for (final entry in cases.entries) {
-        final r = run('root = Stack([t])\nt = TextContent("v=" + (${entry.key}))\n');
+        final r =
+            run('root = Stack([t])\nt = TextContent("v=" + (${entry.key}))\n');
         expect(
           r.root!.nodesOf('children')[0].stringOf('text'),
           entry.value,
@@ -192,7 +194,6 @@ t = TextContent("v=" + ("abc" > "a"))
       expect(r.root, isNull);
       expect(r.errors.map((e) => e.code), contains('cycle'));
     });
-
   });
 
   group('Mixed statement-variable cycles', () {
@@ -222,8 +223,7 @@ t = TextContent("v=" + ("abc" > "a"))
       expect(r.errors.map((e) => e.code), contains('cycle'));
     });
 
-    test('element-default cycle through a variable reports a cycle error',
-        () {
+    test('element-default cycle through a variable reports a cycle error', () {
       // $a's live element default reads $b, whose default reads c,
       // which reads $a: the re-entrant read of $a has no frozen
       // value yet, so it closes a cycle instead of returning null.
@@ -273,7 +273,8 @@ t = TextContent("n=" + "abc".length)
       final r = run('root = Stack(["hello", TextContent("x")])\n');
       expect(r.root, isNotNull);
       expect(r.errors.map((e) => e.code), contains('type-mismatch'));
-      expect(r.root!.nodesOf('children').map((c) => c.component), ['TextContent']);
+      expect(
+          r.root!.nodesOf('children').map((c) => c.component), ['TextContent']);
     });
 
     test('string child nested in a list still reports type-mismatch', () {
@@ -304,21 +305,24 @@ t = TextContent("n=" + "abc".length)
     // root = q2, q1 is always evaluated (via q2's params) and emits;
     // q2 must not follow it in any of the three cases.
     test('loading param suppresses the request', () {
-      final r = run('q1 = Query("t1", {})\nq2 = Query("t2", {"x": q1})\nroot = q2\n',
+      final r = run(
+          'q1 = Query("t1", {})\nq2 = Query("t2", {"x": q1})\nroot = q2\n',
           queryData: {'q1': queryLoading});
       expect(r.queries.map((q) => q.statementName), contains('q1'));
       expect(r.queries.map((q) => q.statementName), isNot(contains('q2')));
     });
 
     test('failed param suppresses the request', () {
-      final r = run('q1 = Query("t1", {})\nq2 = Query("t2", {"x": q1})\nroot = q2\n',
+      final r = run(
+          'q1 = Query("t1", {})\nq2 = Query("t2", {"x": q1})\nroot = q2\n',
           queryData: {'q1': const QueryFailed('t1')});
       expect(r.queries.map((q) => q.statementName), contains('q1'));
       expect(r.queries.map((q) => q.statementName), isNot(contains('q2')));
     });
 
     test('pending query param waits without a request', () {
-      final r = run('q1 = Query("t1", {})\nq2 = Query("t2", {"x": q1})\nroot = q2\n');
+      final r =
+          run('q1 = Query("t1", {})\nq2 = Query("t2", {"x": q1})\nroot = q2\n');
       expect(r.queries.map((q) => q.statementName), contains('q1'));
       expect(r.queries.map((q) => q.statementName), isNot(contains('q2')));
     });
@@ -327,11 +331,16 @@ t = TextContent("n=" + "abc".length)
   group('M7 incremental fallback root', () {
     test('inserted root component above wins on reparse', () {
       final parser = IncrementalOpenUIParser(library);
-      final first = parser.parse('b = Stack([TextContent("B")])', streaming: false);
+      final first =
+          parser.parse('b = Stack([TextContent("B")])', streaming: false);
       expect(first.root!.nodesOf('children')[0].stringOf('text'), 'B');
-      final second = parser.parse('a = Stack([TextContent("A")])\nb = Stack([TextContent("B")])', streaming: false);
+      final second = parser.parse(
+          'a = Stack([TextContent("A")])\nb = Stack([TextContent("B")])',
+          streaming: false);
       expect(second.root!.nodesOf('children')[0].stringOf('text'), 'A');
-      final full = parseOpenUI('a = Stack([TextContent("A")])\nb = Stack([TextContent("B")])', library);
+      final full = parseOpenUI(
+          'a = Stack([TextContent("A")])\nb = Stack([TextContent("B")])',
+          library);
       expect(second.root!.nodesOf('children')[0].stringOf('text'),
           full.root!.nodesOf('children')[0].stringOf('text'));
     });
@@ -339,22 +348,26 @@ t = TextContent("n=" + "abc".length)
 
   group('M8 context blocks', () {
     test('nested JSON context does not leak closing braces', () {
-      final r = run(']]>openui:context\n{\n  "outer": {\n    "inner": 1\n  }\n}\nroot = Stack([TextContent("hi")])\n');
+      final r = run(
+          ']]>openui:context\n{\n  "outer": {\n    "inner": 1\n  }\n}\nroot = Stack([TextContent("hi")])\n');
       expect(r.root, isNotNull);
       expect(r.errors.where((e) => e.code == 'parse-failed'), isEmpty);
     });
 
     test('braces inside JSON strings do not end the context', () {
-      final r = run(']]>openui:context\n{\n  "text": "a}b",\n  "nested": {"x": 1}\n}\nroot = Stack([TextContent("hi")])\n');
+      final r = run(
+          ']]>openui:context\n{\n  "text": "a}b",\n  "nested": {"x": 1}\n}\nroot = Stack([TextContent("hi")])\n');
       expect(r.root, isNotNull);
       expect(r.errors.where((e) => e.code == 'parse-failed'), isEmpty);
     });
 
     test('incremental context block with nested JSON', () {
-      const context = ']]>openui:context\n{\n  "outer": {\n    "inner": 1\n  }\n}\n';
+      const context =
+          ']]>openui:context\n{\n  "outer": {\n    "inner": 1\n  }\n}\n';
       final parser = IncrementalOpenUIParser(library);
       parser.parse(context, streaming: true);
-      final r = parser.parse('${context}root = Stack([TextContent("hi")])\n', streaming: false);
+      final r = parser.parse('${context}root = Stack([TextContent("hi")])\n',
+          streaming: false);
       expect(r.root, isNotNull);
       expect(r.errors.where((e) => e.code == 'parse-failed'), isEmpty);
     });

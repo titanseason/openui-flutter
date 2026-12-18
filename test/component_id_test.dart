@@ -39,7 +39,8 @@ root = Stack([Card([TextContent("a"), TextContent("b")]), TextContent("c")])
     final children = r.root!.nodesOf('children');
     expect(children[0].component, 'Card');
     expect(children[0].componentId, 'root.0');
-    expect(children[0].nodesOf('children').map((c) => c.componentId), ['root.1', 'root.2']);
+    expect(children[0].nodesOf('children').map((c) => c.componentId),
+        ['root.1', 'root.2']);
     expect(children[1].componentId, 'root.3');
   });
 
@@ -134,7 +135,9 @@ root = Stack([tags])
   // An unknown component in its own statement is stamped, then dropped
   // in materialize; it only affects numbering inside its own statement,
   // so siblings in other statements are unaffected.
-  test('unknown component in its own statement is dropped and does not break siblings', () {
+  test(
+      'unknown component in its own statement is dropped and does not break siblings',
+      () {
     final r = parseOpenUI('''
 root = Stack([ok, bad])
 ok = TextContent("ok")
@@ -213,9 +216,12 @@ b = Card([TextContent("b")])
 
   test('adding a line does not renumber existing statements', () {
     final parser = IncrementalOpenUIParser(library);
-    var r = parser.parse('root = Stack([a])\na = TextContent("a")\n', streaming: true);
+    var r = parser.parse('root = Stack([a])\na = TextContent("a")\n',
+        streaming: true);
     expect(r.root!.nodesOf('children')[0].componentId, 'a');
-    r = parser.parse('root = Stack([a, b])\na = TextContent("a")\nb = TextContent("b")\n', streaming: false);
+    r = parser.parse(
+        'root = Stack([a, b])\na = TextContent("a")\nb = TextContent("b")\n',
+        streaming: false);
     expect(r.errors, isEmpty);
     final children = r.root!.nodesOf('children');
     expect(children.map((c) => c.componentId), ['a', 'b']);

@@ -57,11 +57,16 @@ void main() {
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
       theme: OpenUIThemeData(
-        colors: const OpenUIColorScheme(primary: Colors.blue, surface: Colors.white, onSurface: Colors.black, border: Colors.purple),
+        colors: const OpenUIColorScheme(
+            primary: Colors.blue,
+            surface: Colors.white,
+            onSurface: Colors.black,
+            border: Colors.purple),
         chartPalette: OpenUIThemeData.light().chartPalette,
       ),
     );
-    controller.push('root = BarChart(["A", "B"], [s])\ns = Series("V", [10, 20])');
+    controller
+        .push('root = BarChart(["A", "B"], [s])\ns = Series("V", [10, 20])');
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
@@ -69,25 +74,34 @@ void main() {
           body: SizedBox(
             width: 400,
             height: 300,
-            child: OpenUIRenderer(library: controller.library, controller: controller),
+            child: OpenUIRenderer(
+                library: controller.library, controller: controller),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    final borders = tester.widgetList<Container>(find.byType(Container)).where((c) {
+    final borders =
+        tester.widgetList<Container>(find.byType(Container)).where((c) {
       final d = c.decoration;
-      return d is BoxDecoration && d.border is Border && (d.border as Border).left.color == Colors.purple;
+      return d is BoxDecoration &&
+          d.border is Border &&
+          (d.border as Border).left.color == Colors.purple;
     });
     expect(borders, isNotEmpty);
     controller.dispose();
   });
 
-  testWidgets('custom theme reaches the Callout variant colour', (tester) async {
+  testWidgets('custom theme reaches the Callout variant colour',
+      (tester) async {
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
       theme: OpenUIThemeData(
-        colors: const OpenUIColorScheme(primary: Colors.blue, surface: Colors.white, onSurface: Colors.black, success: Colors.pink),
+        colors: const OpenUIColorScheme(
+            primary: Colors.blue,
+            surface: Colors.white,
+            onSurface: Colors.black,
+            success: Colors.pink),
         chartPalette: OpenUIThemeData.light().chartPalette,
       ),
     );
@@ -96,22 +110,27 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: OpenUIRenderer(library: controller.library, controller: controller),
+          body: OpenUIRenderer(
+              library: controller.library, controller: controller),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    final fills = tester.widgetList<Container>(find.byType(Container)).where((c) {
+    final fills =
+        tester.widgetList<Container>(find.byType(Container)).where((c) {
       final d = c.decoration;
-      return d is BoxDecoration && d.color == Colors.pink.withValues(alpha: 0.08);
+      return d is BoxDecoration &&
+          d.color == Colors.pink.withValues(alpha: 0.08);
     });
     expect(fills, isNotEmpty);
     controller.dispose();
   });
 
   testWidgets('golden: dark theme bar chart', (tester) async {
-    final controller = OpenUIController(library: openUIStandardLibrary(), theme: OpenUIThemeData.dark());
-    controller.push('root = BarChart(["周一", "周二", "周三"], [s])\ns = Series("气温", [22, 24, 21])');
+    final controller = OpenUIController(
+        library: openUIStandardLibrary(), theme: OpenUIThemeData.dark());
+    controller.push(
+        'root = BarChart(["周一", "周二", "周三"], [s])\ns = Series("气温", [22, 24, 21])');
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
@@ -119,7 +138,8 @@ void main() {
           body: SizedBox(
             width: 400,
             height: 300,
-            child: OpenUIRenderer(library: controller.library, controller: controller),
+            child: OpenUIRenderer(
+                library: controller.library, controller: controller),
           ),
         ),
       ),

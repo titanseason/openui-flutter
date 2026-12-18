@@ -26,12 +26,28 @@ scatter = ScatterChart([ScatterSeries("散", [Point(1, 2), Point(3, 4)])])
       ),
     );
     await tester.pumpAndSettle();
-    for (final text in ['柱', '线', '面', '横', '饼一', '饼二', '雷达', '径一', '径二', '堆一', '75.0%', '堆二', '25.0%', '散']) {
+    for (final text in [
+      '柱',
+      '线',
+      '面',
+      '横',
+      '饼一',
+      '饼二',
+      '雷达',
+      '径一',
+      '径二',
+      '堆一',
+      '75.0%',
+      '堆二',
+      '25.0%',
+      '散'
+    ]) {
       expect(find.text(text), findsWidgets);
     }
   });
 
-  testWidgets('pie chart with a non-numeric value renders instead of crashing', (tester) async {
+  testWidgets('pie chart with a non-numeric value renders instead of crashing',
+      (tester) async {
     // Regression: _numbers used an `as num?` cast that threw on
     // String elements, crashing the whole subtree even though the
     // program parsed with zero errors.
@@ -52,7 +68,9 @@ root = PieChart(["A", "B"], ["x", 1])
     expect(find.text('B'), findsWidgets);
   });
 
-  testWidgets('pie chart with more labels than values renders instead of crashing', (tester) async {
+  testWidgets(
+      'pie chart with more labels than values renders instead of crashing',
+      (tester) async {
     // Regression (charts B1): the stacked legend indexed values by
     // label position with no length guard, so a longer labels array
     // threw RangeError and red-screened the whole answer.
@@ -81,7 +99,9 @@ root = PieChart(["A", "B", "C"], [1, 2])
     expect(find.text('No data'), findsOneWidget);
   });
 
-  testWidgets('radial chart with more labels than values renders instead of crashing', (tester) async {
+  testWidgets(
+      'radial chart with more labels than values renders instead of crashing',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -100,7 +120,8 @@ root = RadialChart(["A", "B", "C"], [1, 2])
     }
   });
 
-  testWidgets('radar chart with an empty series renders without crashing', (tester) async {
+  testWidgets('radar chart with an empty series renders without crashing',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -131,7 +152,10 @@ root = RadarChart(["一", "二"], [Series("雷达", [1, 2])])
 ''');
     controller.finish();
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller))),
+      MaterialApp(
+          home: Scaffold(
+              body: OpenUIRenderer(
+                  library: controller.library, controller: controller))),
     );
     await tester.pumpAndSettle();
     expect(find.text('雷达'), findsOneWidget);

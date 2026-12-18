@@ -46,8 +46,8 @@ void main() {
     final size = tester.getSize(find.byKey(const Key('chart-plot')));
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer(location: Offset.zero);
-    await gesture.moveTo(
-        topLeft + Offset(size.width * 0.75, size.height * 0.5));
+    await gesture
+        .moveTo(topLeft + Offset(size.width * 0.75, size.height * 0.5));
     await tester.pump();
     expect(find.byKey(const Key('chart-tip-title')), findsOneWidget);
     expect(
@@ -66,8 +66,7 @@ void main() {
   });
 
   // m1: a donut's hole is empty for hover and tap alike.
-  testWidgets('donut hole shows no tooltip and fires no tap',
-      (tester) async {
+  testWidgets('donut hole shows no tooltip and fires no tap', (tester) async {
     int? tapped;
     await tester.pumpWidget(
       MaterialApp(
@@ -204,8 +203,7 @@ void main() {
   });
 
   // m7: a scatter dot with z names it in the tooltip.
-  testWidgets('scatter tooltip names z when the dot has one',
-      (tester) async {
+  testWidgets('scatter tooltip names z when the dot has one', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -275,8 +273,7 @@ void main() {
   });
 
   // m8: a second finger neither fires nor hijacks a tap.
-  testWidgets('second finger does not hijack the first tap',
-      (tester) async {
+  testWidgets('second finger does not hijack the first tap', (tester) async {
     final taps = <int>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -335,8 +332,7 @@ s2 = Series("Two", [30, 40])
   });
 
   // m10: hiding the last visible slice is refused.
-  testWidgets('legend refuses to hide the last visible slice',
-      (tester) async {
+  testWidgets('legend refuses to hide the last visible slice', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -369,8 +365,7 @@ s2 = Series("Two", [30, 40])
   });
 
   testWidgets('golden: donut chart', (tester) async {
-    await pumpGolden(
-        tester, 'root = PieChart(["A", "B"], [3, 1], "donut")');
+    await pumpGolden(tester, 'root = PieChart(["A", "B"], [3, 1], "donut")');
     await expectLater(
       find.byType(Scaffold),
       matchesGoldenFile('goldens/chart_donut.png'),

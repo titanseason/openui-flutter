@@ -20,10 +20,21 @@ import 'dart:convert';
 
 import 'registry.dart';
 
-enum PropType { string, number, boolean, list, node, nodeList, any, action, actionList }
+enum PropType {
+  string,
+  number,
+  boolean,
+  list,
+  node,
+  nodeList,
+  any,
+  action,
+  actionList
+}
 
 class PropDef {
-  const PropDef(this.name, this.type, {this.required = false, this.defaultValue});
+  const PropDef(this.name, this.type,
+      {this.required = false, this.defaultValue});
   final String name;
   final PropType type;
   final bool required;
@@ -48,8 +59,14 @@ class ComponentDef {
 /// there is no built-in submit gate.
 String? validateRules(Object? rules, Object? value) {
   if (rules is! Map) return null;
-  bool isEmptyValue(Object? v) => v == null || (v is String && v.isEmpty) || (v is List && v.isEmpty) || (v is Map && v.isEmpty);
-  if (rules['required'] == true && isEmptyValue(value)) return 'This field is required.';
+  bool isEmptyValue(Object? v) =>
+      v == null ||
+      (v is String && v.isEmpty) ||
+      (v is List && v.isEmpty) ||
+      (v is Map && v.isEmpty);
+  if (rules['required'] == true && isEmptyValue(value)) {
+    return 'This field is required.';
+  }
   if (isEmptyValue(value)) return null;
   num? asNum(Object? v) {
     if (v is num) return v;
@@ -66,12 +83,19 @@ String? validateRules(Object? rules, Object? value) {
   }
 
   final text = '$value';
-  if (rules['email'] == true && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) return 'Enter a valid email address.';
+  if (rules['email'] == true &&
+      !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+    return 'Enter a valid email address.';
+  }
   if (rules['url'] == true) {
     final uri = Uri.tryParse(text);
-    if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https')) return 'Enter a valid URL.';
+    if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https')) {
+      return 'Enter a valid URL.';
+    }
   }
-  if (rules['numeric'] == true && asNum(value) == null) return 'Enter a number.';
+  if (rules['numeric'] == true && asNum(value) == null) {
+    return 'Enter a number.';
+  }
   final min = rules['min'];
   if (min is num) {
     final n = asNum(value);
@@ -85,13 +109,19 @@ String? validateRules(Object? rules, Object? value) {
     if (n > max) return 'Must be at most $max.';
   }
   final minLength = rules['minLength'];
-  if (minLength is num && asLength(value) < minLength) return 'Must be at least ${minLength.toInt()} characters.';
+  if (minLength is num && asLength(value) < minLength) {
+    return 'Must be at least ${minLength.toInt()} characters.';
+  }
   final maxLength = rules['maxLength'];
-  if (maxLength is num && asLength(value) > maxLength) return 'Must be at most ${maxLength.toInt()} characters.';
+  if (maxLength is num && asLength(value) > maxLength) {
+    return 'Must be at most ${maxLength.toInt()} characters.';
+  }
   final pattern = rules['pattern'];
   if (pattern is String && pattern.isNotEmpty) {
     try {
-      if (!RegExp(pattern).hasMatch(text)) return 'Does not match the required pattern.';
+      if (!RegExp(pattern).hasMatch(text)) {
+        return 'Does not match the required pattern.';
+      }
     } on FormatException {
       // An invalid pattern cannot fail a value.
     }
@@ -169,7 +199,12 @@ bool isQueryLoading(Object? value) {
 /// provider: `name = Query("tool", {params}, initial?)`.
 /// `initial` is the value to render while loading, when given.
 class QueryRequest {
-  const QueryRequest({required this.statementName, required this.tool, required this.params, this.initial, this.hasInitial = false});
+  const QueryRequest(
+      {required this.statementName,
+      required this.tool,
+      required this.params,
+      this.initial,
+      this.hasInitial = false});
   final String statementName;
   final String tool;
   final Map<String, Object?> params;
@@ -180,14 +215,16 @@ class QueryRequest {
 /// A Mutation statement: `name = Mutation("tool", {params})`.
 /// It is not a UI value; it is run by `@Run(name)`.
 class MutationRequest {
-  const MutationRequest({required this.statementName, required this.tool, required this.params});
+  const MutationRequest(
+      {required this.statementName, required this.tool, required this.params});
   final String statementName;
   final String tool;
   final Map<String, Object?> params;
 }
 
 class ElementNode {
-  const ElementNode(this.component, this.props, this.statementId, {this.componentId});
+  const ElementNode(this.component, this.props, this.statementId,
+      {this.componentId});
   final String component;
   final Map<String, Object?> props;
   final String statementId;
@@ -239,7 +276,12 @@ class ElementNode {
 }
 
 class ParseResult {
-  const ParseResult({required this.root, required this.errors, required this.unresolved, this.queries = const [], this.mutations = const []});
+  const ParseResult(
+      {required this.root,
+      required this.errors,
+      required this.unresolved,
+      this.queries = const [],
+      this.mutations = const []});
   final ElementNode? root;
   final List<OpenUIError> errors;
   final List<String> unresolved;
@@ -256,11 +298,12 @@ class ParseResult {
 ///
 /// This is the mechanism [dataSources] (see data_sources.dart) uses
 /// to recover the statements; it is not part of the evaluation API.
-({Map<String, Expr> statements, OpenUILibrary library})? parsedProgramOf(ParseResult result) =>
+({Map<String, Expr> statements, OpenUILibrary library})? parsedProgramOf(
+        ParseResult result) =>
     _parsedPrograms[result];
 
-final Expando<({Map<String, Expr> statements, OpenUILibrary library})> _parsedPrograms =
-    Expando('parsedPrograms');
+final Expando<({Map<String, Expr> statements, OpenUILibrary library})>
+    _parsedPrograms = Expando('parsedPrograms');
 
 // ---------------- AST ----------------
 
@@ -425,11 +468,15 @@ List<_Token> _tokenize(String src) {
         i++;
       }
       if (!closed) throw const FormatException('unterminated string');
-      final value = quote == '"' ? _decodeDoubleQuoted(raw.toString()) : _decodeSingleQuoted(raw.toString());
+      final value = quote == '"'
+          ? _decodeDoubleQuoted(raw.toString())
+          : _decodeSingleQuoted(raw.toString());
       out.add(_Token('string', value, value));
       continue;
     }
-    if (c == r'$' && i + 1 < src.length && RegExp(r'[A-Za-z_]').hasMatch(src[i + 1])) {
+    if (c == r'$' &&
+        i + 1 < src.length &&
+        RegExp(r'[A-Za-z_]').hasMatch(src[i + 1])) {
       var j = i + 1;
       while (j < src.length && RegExp(r'[A-Za-z0-9_]').hasMatch(src[j])) {
         j++;
@@ -447,13 +494,18 @@ List<_Token> _tokenize(String src) {
       i = j;
       continue;
     }
-    if (RegExp(r'[0-9]').hasMatch(c) || (c == '-' && i + 1 < src.length && RegExp(r'[0-9]').hasMatch(src[i + 1]) && out.isEmpty)) {
+    if (RegExp(r'[0-9]').hasMatch(c) ||
+        (c == '-' &&
+            i + 1 < src.length &&
+            RegExp(r'[0-9]').hasMatch(src[i + 1]) &&
+            out.isEmpty)) {
       // Negative literals are handled by the unary parser in general; this
       // branch only covers a leading negative number for simplicity.
       var j = i;
       if (src[j] == '-') j++;
       var dot = false;
-      while (j < src.length && (RegExp(r'[0-9]').hasMatch(src[j]) || (src[j] == '.' && !dot))) {
+      while (j < src.length &&
+          (RegExp(r'[0-9]').hasMatch(src[j]) || (src[j] == '.' && !dot))) {
         if (src[j] == '.') dot = true;
         j++;
       }
@@ -509,7 +561,9 @@ class _ExprParser {
 
   Expr parse() {
     final e = parseTernary();
-    if (cur.kind != 'eof') throw FormatException('trailing tokens: ${cur.text}');
+    if (cur.kind != 'eof') {
+      throw FormatException('trailing tokens: ${cur.text}');
+    }
     return e;
   }
 
@@ -554,7 +608,9 @@ class _ExprParser {
       if (cur.text == '.') {
         next();
         final field = next();
-        if (field.kind != 'ident') throw FormatException('expected field name after .');
+        if (field.kind != 'ident') {
+          throw FormatException('expected field name after .');
+        }
         e = FieldAccessExpr(e, field.text);
       } else {
         next();
@@ -699,7 +755,12 @@ FunctionDef defineFunction({
   PropType? returns,
   required Object? Function(Map<String, Object?> args) fn,
 }) =>
-    FunctionDef(name: name, description: description, params: params, returns: returns, fn: fn);
+    FunctionDef(
+        name: name,
+        description: description,
+        params: params,
+        returns: returns,
+        fn: fn);
 
 /// A custom action declaration, mirroring the official custom-action
 /// shape: name, description, params in positional order. Declaring an
@@ -735,19 +796,28 @@ const builtinFunctionNames = {
 };
 
 class OpenUILibrary {
-  OpenUILibrary({required this.components, required this.root, this.functions = const [], this.actions = const [], this.registry}) {
+  OpenUILibrary(
+      {required this.components,
+      required this.root,
+      this.functions = const [],
+      this.actions = const [],
+      this.registry}) {
     // Built-ins are looked up first, so a library must not reuse their names.
     for (final f in functions) {
-      if (builtinActionNames.contains(f.name) || builtinFunctionNames.contains(f.name)) {
+      if (builtinActionNames.contains(f.name) ||
+          builtinFunctionNames.contains(f.name)) {
         throw ArgumentError('function ${f.name} reuses a built-in name');
       }
     }
     final seen = <String>{};
     for (final f in functions) {
-      if (!seen.add(f.name)) throw ArgumentError('duplicate function ${f.name}');
+      if (!seen.add(f.name)) {
+        throw ArgumentError('duplicate function ${f.name}');
+      }
     }
     for (final a in actions) {
-      if (builtinActionNames.contains(a.name) || builtinFunctionNames.contains(a.name)) {
+      if (builtinActionNames.contains(a.name) ||
+          builtinFunctionNames.contains(a.name)) {
         throw ArgumentError('action ${a.name} reuses a built-in name');
       }
       if (functionsByName.containsKey(a.name)) {
@@ -756,7 +826,9 @@ class OpenUILibrary {
     }
     final seenActions = <String>{};
     for (final a in actions) {
-      if (!seenActions.add(a.name)) throw ArgumentError('duplicate action ${a.name}');
+      if (!seenActions.add(a.name)) {
+        throw ArgumentError('duplicate action ${a.name}');
+      }
     }
   }
   final List<ComponentDef> components;
@@ -769,9 +841,12 @@ class OpenUILibrary {
   /// registry, then its built-ins. Null means no custom builders.
   final ComponentRegistry? registry;
 
-  Map<String, ComponentDef> get byName => {for (final c in components) c.name: c};
-  Map<String, FunctionDef> get functionsByName => {for (final f in functions) f.name: f};
-  Map<String, ActionDef> get actionsByName => {for (final a in actions) a.name: a};
+  Map<String, ComponentDef> get byName =>
+      {for (final c in components) c.name: c};
+  Map<String, FunctionDef> get functionsByName =>
+      {for (final f in functions) f.name: f};
+  Map<String, ActionDef> get actionsByName =>
+      {for (final a in actions) a.name: a};
 
   /// Returns a new library; never mutates the receiver. A component
   /// in [components] with an existing name replaces it; a name in
@@ -786,17 +861,24 @@ class OpenUILibrary {
     List<ActionDef> actions = const [],
     Map<String, OpenUIComponentBuilder> builders = const {},
   }) {
-    final byName = <String, ComponentDef>{for (final c in this.components) c.name: c};
+    final byName = <String, ComponentDef>{
+      for (final c in this.components) c.name: c
+    };
     final addedNames = {for (final c in components) c.name};
-    byName.removeWhere((name, _) => remove.contains(name) && !addedNames.contains(name));
+    byName.removeWhere(
+        (name, _) => remove.contains(name) && !addedNames.contains(name));
     for (final c in components) {
       byName[c.name] = c;
     }
-    final fnByName = <String, FunctionDef>{for (final f in this.functions) f.name: f};
+    final fnByName = <String, FunctionDef>{
+      for (final f in this.functions) f.name: f
+    };
     for (final f in functions) {
       fnByName[f.name] = f;
     }
-    final actByName = <String, ActionDef>{for (final a in this.actions) a.name: a};
+    final actByName = <String, ActionDef>{
+      for (final a in this.actions) a.name: a
+    };
     for (final a in actions) {
       actByName[a.name] = a;
     }
@@ -817,10 +899,15 @@ class OpenUILibrary {
     );
   }
 
-  String prompt({String? preamble, List<String> additionalRules = const [], List<String> examples = const [], bool includeBuiltins = true}) {
+  String prompt(
+      {String? preamble,
+      List<String> additionalRules = const [],
+      List<String> examples = const [],
+      bool includeBuiltins = true}) {
     final buf = StringBuffer();
     if (preamble != null) buf.writeln(preamble);
-    buf.writeln('Available components (use exactly these names and argument order):');
+    buf.writeln(
+        'Available components (use exactly these names and argument order):');
     for (final c in components) {
       final props = c.props.map((p) {
         final req = p.required ? '' : '?';
@@ -831,19 +918,27 @@ class OpenUILibrary {
     if (includeBuiltins) {
       buf.writeln('Built-in functions (call with @, e.g. @Count(items)):');
       buf.writeln('- @Count(array: list) -> number — Length of array');
-      buf.writeln('- @Sum(array: list) -> number — Sum of numbers (numeric strings are converted)');
+      buf.writeln(
+          '- @Sum(array: list) -> number — Sum of numbers (numeric strings are converted)');
       buf.writeln('- @Avg(array: list) -> number — Average');
       buf.writeln('- @Min(array: list) -> number — Smallest value');
       buf.writeln('- @Max(array: list) -> number — Largest value');
       buf.writeln('- @First(array: list) -> any — First element');
       buf.writeln('- @Last(array: list) -> any — Last element');
-      buf.writeln('- @Filter(array: list, field: string, operator: string, value: any) -> list — Keep items where field matches; operators: ==, !=, >, <, >=, <=, contains');
-      buf.writeln('- @Sort(array: list, field: string, direction?: string) -> list — Sort by field; direction asc (default) or desc');
-      buf.writeln('- @Round(number: number | number[], decimals?: number) -> number | number[] — Round to N decimal places (a list rounds each element)');
-      buf.writeln('- @Abs(number: number | number[]) -> number | number[] — Absolute value (a list maps each element)');
-      buf.writeln('- @Floor(number: number | number[]) -> number | number[] — Round down (a list maps each element)');
-      buf.writeln('- @Ceil(number: number | number[]) -> number | number[] — Round up (a list maps each element)');
-      buf.writeln('- @Each(array: list, variable: string, template: any) -> list — Render the template for every item, with the loop variable in scope');
+      buf.writeln(
+          '- @Filter(array: list, field: string, operator: string, value: any) -> list — Keep items where field matches; operators: ==, !=, >, <, >=, <=, contains');
+      buf.writeln(
+          '- @Sort(array: list, field: string, direction?: string) -> list — Sort by field; direction asc (default) or desc');
+      buf.writeln(
+          '- @Round(number: number | number[], decimals?: number) -> number | number[] — Round to N decimal places (a list rounds each element)');
+      buf.writeln(
+          '- @Abs(number: number | number[]) -> number | number[] — Absolute value (a list maps each element)');
+      buf.writeln(
+          '- @Floor(number: number | number[]) -> number | number[] — Round down (a list maps each element)');
+      buf.writeln(
+          '- @Ceil(number: number | number[]) -> number | number[] — Round up (a list maps each element)');
+      buf.writeln(
+          '- @Each(array: list, variable: string, template: any) -> list — Render the template for every item, with the loop variable in scope');
     }
     if (functions.isNotEmpty) {
       buf.writeln('Custom functions (call with @):');
@@ -878,7 +973,8 @@ class OpenUILibrary {
         buf.writeln(e);
       }
     }
-    buf.writeln('Root component: $root. Output one assignment per line, e.g. root = $root([...]).');
+    buf.writeln(
+        'Root component: $root. Output one assignment per line, e.g. root = $root([...]).');
     return buf.toString();
   }
 
@@ -907,8 +1003,11 @@ class _Statement {
 /// queries its tool name or args read, directly or through plain
 /// statement aliases. Cycles are the groups that can never run first
 /// (mirrors upstream findQueryCycles; members in statement order).
-({Map<String, Set<String>> waitFor, Set<String> cyclic, List<List<String>> cycles})
-    analyzeQueryGraph(Map<String, _Statement> statements, List<String> order) {
+({
+  Map<String, Set<String>> waitFor,
+  Set<String> cyclic,
+  List<List<String>> cycles
+}) analyzeQueryGraph(Map<String, _Statement> statements, List<String> order) {
   bool isQuery(String name) {
     final stmt = statements[name];
     return stmt != null &&
@@ -1031,7 +1130,9 @@ class _Statement {
 }
 
 class _Evaluator {
-  _Evaluator(this.library, this.statements, this.state, this.errors, this.unresolved, {this.queryData = const {}, this.failedQueries = const {}});
+  _Evaluator(
+      this.library, this.statements, this.state, this.errors, this.unresolved,
+      {this.queryData = const {}, this.failedQueries = const {}});
   final OpenUILibrary library;
   final Map<String, _Statement> statements;
   final Map<String, Object?> state;
@@ -1178,7 +1279,9 @@ class _Evaluator {
     freshEvaluations++;
     _visiting.add(name);
     _evalStack.add(name);
-    var v = stmt.expr is QueryExpr ? _evalQuery(name, stmt.expr as QueryExpr) : evalExpr(stmt.expr, false);
+    var v = stmt.expr is QueryExpr
+        ? _evalQuery(name, stmt.expr as QueryExpr)
+        : evalExpr(stmt.expr, false);
     _evalStack.removeLast();
     _visiting.remove(name);
     // Stamp the statement name onto its node, so the renderer can
@@ -1237,8 +1340,7 @@ class _Evaluator {
     // as before.
     final hasInitial = !e.isMutation && e.args.length > 2;
     final initial = hasInitial ? evalExpr(e.args[2], false) : null;
-    if (!e.isMutation &&
-        (cyclicQueries.contains(name) || _queryWaits(name))) {
+    if (!e.isMutation && (cyclicQueries.contains(name) || _queryWaits(name))) {
       // A query on a read cycle never runs; a query that reads one
       // waits too. Waiting on a pending query shows the loading
       // skeleton; waiting on a settled one shows the defaults. No
@@ -1274,12 +1376,18 @@ class _Evaluator {
     }
     if (e.isMutation) {
       if (_seenRequests.add('m:$name')) {
-        mutations.add(MutationRequest(statementName: name, tool: toolValue, params: params));
+        mutations.add(MutationRequest(
+            statementName: name, tool: toolValue, params: params));
       }
       return null;
     }
     if (_seenRequests.add('q:$name')) {
-      queries.add(QueryRequest(statementName: name, tool: toolValue, params: params, initial: initial, hasInitial: hasInitial));
+      queries.add(QueryRequest(
+          statementName: name,
+          tool: toolValue,
+          params: params,
+          initial: initial,
+          hasInitial: hasInitial));
     }
     if (queryData.containsKey(name)) return queryData[name];
     if (hasInitial) return initial;
@@ -1569,9 +1677,13 @@ class _Evaluator {
       }
       final l = evalExpr(e.left, false);
       final r = evalExpr(e.right, false);
-      if (isQueryLoading(l) || isQueryLoading(r)) return _findFailed(l) ?? _findFailed(r) ?? queryLoading;
+      if (isQueryLoading(l) || isQueryLoading(r)) {
+        return _findFailed(l) ?? _findFailed(r) ?? queryLoading;
+      }
       return switch (e.op) {
-        '+' => (l is String || r is String) ? '${_str(l)}${_str(r)}' : _toNumber(l) + _toNumber(r),
+        '+' => (l is String || r is String)
+            ? '${_str(l)}${_str(r)}'
+            : _toNumber(l) + _toNumber(r),
         '-' => _toNumber(l) - _toNumber(r),
         '*' => _toNumber(l) * _toNumber(r),
         '/' => _toNumber(r) == 0 ? 0 : _toNumber(l) / _toNumber(r),
@@ -1783,7 +1895,8 @@ class _Evaluator {
       final param = def.params[i];
       if (i >= e.args.length) {
         if (param.required) {
-          _err(OpenUIError('runtime-error', 'missing required param ${param.name} for @${def.name}'));
+          _err(OpenUIError('runtime-error',
+              'missing required param ${param.name} for @${def.name}'));
           failed = true;
         } else if (param.defaultValue != null) {
           args.add(param.defaultValue);
@@ -1794,7 +1907,8 @@ class _Evaluator {
       if (isQueryLoading(value)) return _preserveLoading(value);
       if (value == null) {
         if (param.required) {
-          _err(OpenUIError('runtime-error', 'null required param ${param.name} for @${def.name}'));
+          _err(OpenUIError('runtime-error',
+              'null required param ${param.name} for @${def.name}'));
           failed = true;
         } else if (param.defaultValue != null) {
           args.add(param.defaultValue);
@@ -1804,7 +1918,8 @@ class _Evaluator {
         continue;
       }
       if (!_typeOk(param.type, value)) {
-        _err(OpenUIError('runtime-error', 'wrong type for ${param.name} for @${def.name}'));
+        _err(OpenUIError(
+            'runtime-error', 'wrong type for ${param.name} for @${def.name}'));
         failed = true;
         continue;
       }
@@ -1834,7 +1949,8 @@ class _Evaluator {
           if (param.defaultValue != null) {
             args[param.name] = param.defaultValue;
           } else {
-            _err(OpenUIError('missing-required', 'missing required param ${param.name} for @${def.name}'));
+            _err(OpenUIError('missing-required',
+                'missing required param ${param.name} for @${def.name}'));
             failed = true;
           }
         } else if (param.defaultValue != null) {
@@ -1848,7 +1964,8 @@ class _Evaluator {
       if (value == null) {
         if (raw is LiteralExpr) {
           if (param.required) {
-            _err(OpenUIError('null-required', 'null required param ${param.name} for @${def.name}'));
+            _err(OpenUIError('null-required',
+                'null required param ${param.name} for @${def.name}'));
             failed = true;
           } else if (param.defaultValue != null) {
             args[param.name] = param.defaultValue;
@@ -1864,12 +1981,15 @@ class _Evaluator {
         continue;
       }
       if (!_typeOk(param.type, value)) {
-        final isLiteral = raw is LiteralExpr || raw is ListExpr || raw is ObjectExpr;
+        final isLiteral =
+            raw is LiteralExpr || raw is ListExpr || raw is ObjectExpr;
         if (param.required) {
-          _err(OpenUIError(isLiteral ? 'type-mismatch' : 'runtime-error', 'wrong type for ${param.name} for @${def.name}'));
+          _err(OpenUIError(isLiteral ? 'type-mismatch' : 'runtime-error',
+              'wrong type for ${param.name} for @${def.name}'));
           failed = true;
         } else {
-          _err(OpenUIError(isLiteral ? 'type-mismatch' : 'runtime-error', 'wrong type for ${param.name} for @${def.name}'));
+          _err(OpenUIError(isLiteral ? 'type-mismatch' : 'runtime-error',
+              'wrong type for ${param.name} for @${def.name}'));
           if (param.defaultValue != null) args[param.name] = param.defaultValue;
         }
         continue;
@@ -1884,8 +2004,11 @@ class _Evaluator {
       _err(OpenUIError('runtime-error', '@${def.name} threw: $err'));
       return null;
     }
-    if (def.returns != null && result != null && !_typeOk(def.returns!, result)) {
-      _err(OpenUIError('runtime-error', '@${def.name} result does not match returns'));
+    if (def.returns != null &&
+        result != null &&
+        !_typeOk(def.returns!, result)) {
+      _err(OpenUIError(
+          'runtime-error', '@${def.name} result does not match returns'));
       return null;
     }
     return result;
@@ -2072,9 +2195,12 @@ class _Evaluator {
       var present = false;
       if (i < e.args.length) {
         present = true;
-        final isActionProp = prop.type == PropType.action || prop.type == PropType.actionList;
+        final isActionProp =
+            prop.type == PropType.action || prop.type == PropType.actionList;
         value = evalExpr(e.args[i], isActionProp);
-        if (prop.type == PropType.actionList && value is ActionValue) value = [value];
+        if (prop.type == PropType.actionList && value is ActionValue) {
+          value = [value];
+        }
         if (isQueryLoading(value)) {
           final failed = _findFailed(value);
           if (prop.type == PropType.nodeList) {
@@ -2084,7 +2210,9 @@ class _Evaluator {
             // _flattenNodes below, which inserts skeletons (or
             // error nodes for failed elements).
             if (failed != null) {
-              props[prop.name] = [ElementNode('__QueryError', {'tool': failed.tool}, '')];
+              props[prop.name] = [
+                ElementNode('__QueryError', {'tool': failed.tool}, '')
+              ];
               continue;
             }
             if (value is QueryLoading) {
@@ -2092,14 +2220,17 @@ class _Evaluator {
               continue;
             }
           } else {
-            if (failed != null) return ElementNode('__QueryError', {'tool': failed.tool}, '');
+            if (failed != null) {
+              return ElementNode('__QueryError', {'tool': failed.tool}, '');
+            }
             return const ElementNode('__Skeleton', {}, '');
           }
         }
       }
       if (value == null && present) {
         if (prop.required && prop.defaultValue == null) {
-          _err(OpenUIError('null-required', 'null required prop ${prop.name} on ${e.name}'));
+          _err(OpenUIError(
+              'null-required', 'null required prop ${prop.name} on ${e.name}'));
           dropped = true;
           continue;
         }
@@ -2107,14 +2238,16 @@ class _Evaluator {
       }
       if (!present) {
         if (prop.required && prop.defaultValue == null) {
-          _err(OpenUIError('missing-required', 'missing required prop ${prop.name} on ${e.name}'));
+          _err(OpenUIError('missing-required',
+              'missing required prop ${prop.name} on ${e.name}'));
           dropped = true;
           continue;
         }
         value = prop.defaultValue;
       }
       if (value != null && !_typeOk(prop.type, value)) {
-        _err(OpenUIError('type-mismatch', 'wrong type for ${prop.name} on ${e.name}'));
+        _err(OpenUIError(
+            'type-mismatch', 'wrong type for ${prop.name} on ${e.name}'));
         if (prop.defaultValue != null) {
           value = prop.defaultValue;
         } else if (!prop.required) {
@@ -2124,7 +2257,9 @@ class _Evaluator {
           continue;
         }
       }
-      if (prop.type == PropType.nodeList && value is ElementNode) value = [value];
+      if (prop.type == PropType.nodeList && value is ElementNode) {
+        value = [value];
+      }
       if (prop.type == PropType.nodeList && value is List) {
         // Flatten one or more levels, so @Each results used as
         // Stack([tags]) keep their nodes instead of being dropped.
@@ -2143,7 +2278,8 @@ class _Evaluator {
                 item is! bool &&
                 item is! ElementNode &&
                 item is! QueryLoading) {
-              _err(OpenUIError('type-mismatch', 'wrong type for ${prop.name} on ${e.name}'));
+              _err(OpenUIError(
+                  'type-mismatch', 'wrong type for ${prop.name} on ${e.name}'));
             }
           }
         }
@@ -2165,8 +2301,11 @@ class _Evaluator {
       if (value is! List) return;
       final kept = <Object?>[];
       for (final item in value) {
-        if (item is ElementNode && !item.component.startsWith('__') && !allowed.contains(item.component)) {
-          _err(OpenUIError('type-mismatch', 'wrong type for $prop on ${e.name}'));
+        if (item is ElementNode &&
+            !item.component.startsWith('__') &&
+            !allowed.contains(item.component)) {
+          _err(OpenUIError(
+              'type-mismatch', 'wrong type for $prop on ${e.name}'));
           continue;
         }
         kept.add(item);
@@ -2186,9 +2325,11 @@ class _Evaluator {
       filterNodes('items', {blockItem});
       final items = props['items'];
       // A loading list is a skeleton placeholder, not a short list.
-      final loading = items is List && items.any((i) => i is ElementNode && i.component.startsWith('__'));
+      final loading = items is List &&
+          items.any((i) => i is ElementNode && i.component.startsWith('__'));
       if (items is List && items.length < 2 && !loading) {
-        _err(OpenUIError('type-mismatch', '${e.name} items must contain at least 2 items'));
+        _err(OpenUIError(
+            'type-mismatch', '${e.name} items must contain at least 2 items'));
         dropped = true;
       }
       if (e.name == 'SnippetCardBlock') {
@@ -2197,7 +2338,8 @@ class _Evaluator {
         // optional prop that has a default.
         final layout = props['layout'];
         if (layout is String && layout != 'grid') {
-          _err(OpenUIError('type-mismatch', 'SnippetCardBlock layout must be "grid"'));
+          _err(OpenUIError(
+              'type-mismatch', 'SnippetCardBlock layout must be "grid"'));
           props['layout'] = 'grid';
         }
       }
@@ -2216,7 +2358,8 @@ class _Evaluator {
             'Chips',
             'OptionCards',
           }.contains(input.component)) {
-        _err(OpenUIError('type-mismatch', 'wrong type for input on FormControl'));
+        _err(OpenUIError(
+            'type-mismatch', 'wrong type for input on FormControl'));
         dropped = true;
       }
     }
@@ -2263,79 +2406,86 @@ class _Evaluator {
     }
     // Content unions (React unions.ts): with a single library
     // they apply to every program.
-      // General-library content unions (React unions.ts).
-      const contentChildUnion = {
-        'TextContent',
-        'MarkDownRenderer',
-        'CardHeader',
-        'Callout',
-        'TextCallout',
-        'CodeBlock',
-        'Image',
-        'ImageBlock',
-        'ImageGallery',
-        'Separator',
-        'HorizontalBarChart',
-        'RadarChart',
-        'PieChart',
-        'RadialChart',
-        'SingleStackedBarChart',
-        'ScatterChart',
-        'AreaChart',
-        'BarChart',
-        'LineChart',
-        'Table',
-        'TagBlock',
-        'Form',
-        'Buttons',
-        'IconButton',
-        'Steps',
-        'InlineHeader',
-        'EntityList',
-        'EditableTable',
-        'SnippetCardBlock',
-        'OverviewCardBlock',
-        'ContextCardBlock',
-        'CompositeCardBlock',
-        'VisualCardBlock',
-      };
-      if (e.name == 'TabItem' || e.name == 'AccordionItem') {
-        filterNodes('content', contentChildUnion);
-      }
-      if (e.name == 'Modal') {
-        filterNodes('children', contentChildUnion);
-      }
-      if (e.name == 'Card') {
-        filterNodes('children', {...contentChildUnion, 'Tabs', 'Carousel', 'Stack'});
-      }
-      if (e.name == 'Carousel') {
-        final children = props['children'];
-        if (children is List) {
-          final keptSlides = <Object?>[];
-          for (final slide in children) {
-            if (slide is List) {
-              final kept = <Object?>[];
-              for (final n in slide) {
-                if (n is ElementNode && !n.component.startsWith('__') && !contentChildUnion.contains(n.component)) {
-                  _err(OpenUIError('type-mismatch', 'wrong type for children on Carousel'));
-                  continue;
-                }
-                kept.add(n);
+    // General-library content unions (React unions.ts).
+    const contentChildUnion = {
+      'TextContent',
+      'MarkDownRenderer',
+      'CardHeader',
+      'Callout',
+      'TextCallout',
+      'CodeBlock',
+      'Image',
+      'ImageBlock',
+      'ImageGallery',
+      'Separator',
+      'HorizontalBarChart',
+      'RadarChart',
+      'PieChart',
+      'RadialChart',
+      'SingleStackedBarChart',
+      'ScatterChart',
+      'AreaChart',
+      'BarChart',
+      'LineChart',
+      'Table',
+      'TagBlock',
+      'Form',
+      'Buttons',
+      'IconButton',
+      'Steps',
+      'InlineHeader',
+      'EntityList',
+      'EditableTable',
+      'SnippetCardBlock',
+      'OverviewCardBlock',
+      'ContextCardBlock',
+      'CompositeCardBlock',
+      'VisualCardBlock',
+    };
+    if (e.name == 'TabItem' || e.name == 'AccordionItem') {
+      filterNodes('content', contentChildUnion);
+    }
+    if (e.name == 'Modal') {
+      filterNodes('children', contentChildUnion);
+    }
+    if (e.name == 'Card') {
+      filterNodes(
+          'children', {...contentChildUnion, 'Tabs', 'Carousel', 'Stack'});
+    }
+    if (e.name == 'Carousel') {
+      final children = props['children'];
+      if (children is List) {
+        final keptSlides = <Object?>[];
+        for (final slide in children) {
+          if (slide is List) {
+            final kept = <Object?>[];
+            for (final n in slide) {
+              if (n is ElementNode &&
+                  !n.component.startsWith('__') &&
+                  !contentChildUnion.contains(n.component)) {
+                _err(OpenUIError(
+                    'type-mismatch', 'wrong type for children on Carousel'));
+                continue;
               }
-              keptSlides.add(kept);
-            } else if (slide is ElementNode) {
-              if (slide.component.startsWith('__') || contentChildUnion.contains(slide.component)) {
-                keptSlides.add([slide]);
-              } else {
-                _err(OpenUIError('type-mismatch', 'wrong type for children on Carousel'));
-              }
-            } else {
-              _err(OpenUIError('type-mismatch', 'wrong type for children on Carousel'));
+              kept.add(n);
             }
+            keptSlides.add(kept);
+          } else if (slide is ElementNode) {
+            if (slide.component.startsWith('__') ||
+                contentChildUnion.contains(slide.component)) {
+              keptSlides.add([slide]);
+            } else {
+              _err(OpenUIError(
+                  'type-mismatch', 'wrong type for children on Carousel'));
+            }
+          } else {
+            _err(OpenUIError(
+                'type-mismatch', 'wrong type for children on Carousel'));
           }
-          props['children'] = keptSlides;
         }
+        props['children'] = keptSlides;
       }
+    }
     if (dropped) return null;
     return ElementNode(e.name, props, '', componentId: e.componentId);
   }
@@ -2439,7 +2589,11 @@ void _stampComponentIds(Expr expr, String id, OpenUILibrary library) {
   walk(expr);
 }
 
-ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?> state = const {}, Map<String, Object?> queryData = const {}, bool streaming = false, Set<String> failedQueries = const {}}) {
+ParseResult parseOpenUI(String text, OpenUILibrary library,
+    {Map<String, Object?> state = const {},
+    Map<String, Object?> queryData = const {},
+    bool streaming = false,
+    Set<String> failedQueries = const {}}) {
   final errors = <OpenUIError>[];
   final unresolved = <String>{};
   // Preparation order, mirroring the specification: stored-message
@@ -2455,7 +2609,8 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
   }
   final statements = <String, _Statement>{};
   var order = <String>[];
-  final stmtRe = RegExp(r'^([A-Za-z_][A-Za-z0-9_]*|\$[A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*(.+)$');
+  final stmtRe = RegExp(
+      r'^([A-Za-z_][A-Za-z0-9_]*|\$[A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*(.+)$');
   for (final raw in lines) {
     final line = _stripComment(raw.trim()).trim();
     if (line.isEmpty) continue;
@@ -2484,7 +2639,9 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
     errors.add(OpenUIError('query-cycle',
         'Queries ${cycle.join(', ')} read each other\'s results, so none of them can run first. They do not run'));
   }
-  final evaluator = _Evaluator(library, statements, Map.of(state), errors, unresolved, queryData: queryData, failedQueries: failedQueries);
+  final evaluator = _Evaluator(
+      library, statements, Map.of(state), errors, unresolved,
+      queryData: queryData, failedQueries: failedQueries);
   evaluator.queryWaitFor = graph.waitFor;
   evaluator.cyclicQueries = graph.cyclic;
   evaluator.stateOrder = order.where((n) => n.startsWith(r'$')).toList();
@@ -2503,7 +2660,8 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
     // search for a later one.
     for (final name in order) {
       final stmt = statements[name]!;
-      if (stmt.expr is CallExpr && (stmt.expr as CallExpr).name == library.root) {
+      if (stmt.expr is CallExpr &&
+          (stmt.expr as CallExpr).name == library.root) {
         final v = evaluator.evalStatement(name);
         if (v is ElementNode) {
           root = v;
@@ -2513,9 +2671,12 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
       }
     }
     if (root == null) {
-      errors.add(const OpenUIError('no-root', 'no root statement', warning: true));
+      errors.add(
+          const OpenUIError('no-root', 'no root statement', warning: true));
     } else if (usedFallback) {
-      errors.add(const OpenUIError('no-root', 'no root statement, using fallback', warning: true));
+      errors.add(const OpenUIError(
+          'no-root', 'no root statement, using fallback',
+          warning: true));
     }
   }
   if (!streaming) {
@@ -2524,9 +2685,16 @@ ParseResult parseOpenUI(String text, OpenUILibrary library, {Map<String, Object?
   // After a complete parse, unresolved refs are real; during streaming
   // they are expected (forward references not yet arrived).
   final unresolvedList = streaming ? <String>[] : unresolved.toList();
-  final result = ParseResult(root: root, errors: errors, unresolved: unresolvedList, queries: evaluator.queries, mutations: evaluator.mutations);
+  final result = ParseResult(
+      root: root,
+      errors: errors,
+      unresolved: unresolvedList,
+      queries: evaluator.queries,
+      mutations: evaluator.mutations);
   _parsedPrograms[result] = (
-    statements: {for (final entry in statements.entries) entry.key: entry.value.expr},
+    statements: {
+      for (final entry in statements.entries) entry.key: entry.value.expr
+    },
     library: library,
   );
   return result;
@@ -2578,8 +2746,7 @@ void _scanCode(String line, _ScanState state) {
 /// Whether a block's first code line (after blank and comment lines)
 /// starts a statement.
 bool _startsProgram(String block) {
-  final stripped =
-      block.replaceFirst(RegExp(r'^(\s*(\/\/|#)[^\n]*\n)+'), '');
+  final stripped = block.replaceFirst(RegExp(r'^(\s*(\/\/|#)[^\n]*\n)+'), '');
   return _statementStart.hasMatch(stripped);
 }
 
@@ -2626,12 +2793,16 @@ String stripOpenUIFences(String input) {
       script = false;
       continue;
     }
-    if (rest.contains('```')) continue; // a ``` pair on one line is inline code in prose
+    if (rest.contains('```')) {
+      continue; // a ``` pair on one line is inline code in prose
+    }
     final code = _openerCode(tag, rest);
     script = tag.toLowerCase() == 'openui-js';
     body = code == null ? <String>[] : [code];
   }
-  if (body != null && !script) blocks.add(body.join('\n')); // unterminated (streaming)
+  if (body != null && !script) {
+    blocks.add(body.join('\n')); // unterminated (streaming)
+  }
   if (blocks.any(_startsProgram)) return blocks.join('\n');
   // No fence starts a program: use an unfenced program (a stray
   // closing ```, or ```js helpers).
@@ -2739,8 +2910,7 @@ String _stripComment(String line) {
       quote = c;
       continue;
     }
-    if (c == '#' ||
-        (c == '/' && i + 1 < line.length && line[i + 1] == '/')) {
+    if (c == '#' || (c == '/' && i + 1 < line.length && line[i + 1] == '/')) {
       return line.substring(0, i);
     }
   }
@@ -2812,7 +2982,10 @@ String autoCloseOpenUI(String text) {
 /// push ran two full parses of the whole response; now each push only
 /// parses new lines and re-evaluates changed statements.
 class StreamingParser {
-  StreamingParser(this.library, {this.state = const {}, this.queryData = const {}, this.failedQueries = const {}}) {
+  StreamingParser(this.library,
+      {this.state = const {},
+      this.queryData = const {},
+      this.failedQueries = const {}}) {
     _stable = IncrementalOpenUIParser(library);
     _display = IncrementalOpenUIParser(library);
   }
@@ -2839,10 +3012,20 @@ class StreamingParser {
     final parts = _buffer.split('\n');
     _pending = parts.removeLast();
     final complete = parts.join('\n');
-    final stable = _stable.parse(complete, state: state, queryData: queryData, streaming: true, failedQueries: failedQueries);
+    final stable = _stable.parse(complete,
+        state: state,
+        queryData: queryData,
+        streaming: true,
+        failedQueries: failedQueries);
     if (_pending.trim().isEmpty) return stable;
-    final displayText = complete.isEmpty ? autoCloseOpenUI(_pending) : '$complete\n${autoCloseOpenUI(_pending)}';
-    final display = _display.parse(displayText, state: state, queryData: queryData, streaming: true, failedQueries: failedQueries);
+    final displayText = complete.isEmpty
+        ? autoCloseOpenUI(_pending)
+        : '$complete\n${autoCloseOpenUI(_pending)}';
+    final display = _display.parse(displayText,
+        state: state,
+        queryData: queryData,
+        streaming: true,
+        failedQueries: failedQueries);
     final result = ParseResult(
       root: display.root,
       errors: display.errors,
@@ -2856,7 +3039,11 @@ class StreamingParser {
 
   ParseResult finish() {
     _pending = '';
-    return _stable.parse(_buffer, state: state, queryData: queryData, streaming: false, failedQueries: failedQueries);
+    return _stable.parse(_buffer,
+        state: state,
+        queryData: queryData,
+        streaming: false,
+        failedQueries: failedQueries);
   }
 }
 
@@ -2866,7 +3053,8 @@ class StreamingParser {
 /// long stream these stay near the number of lines/statements, while
 /// a full re-parse per push would multiply them by the push count.
 class IncrementalStats {
-  const IncrementalStats({this.parseCalls = 0, this.linesParsed = 0, this.freshEvaluations = 0});
+  const IncrementalStats(
+      {this.parseCalls = 0, this.linesParsed = 0, this.freshEvaluations = 0});
   final int parseCalls;
   final int linesParsed;
   final int freshEvaluations;
@@ -2930,20 +3118,27 @@ class _DefEntry {
 /// instance should be discarded after a throw, as with any crash.
 class IncrementalOpenUIParser {
   IncrementalOpenUIParser(this.library) {
-    _evaluator = _Evaluator(library, _statements, _evaluatorState, [], {}, queryData: _evaluatorQueryData, failedQueries: _evaluatorFailedQueries);
+    _evaluator = _Evaluator(library, _statements, _evaluatorState, [], {},
+        queryData: _evaluatorQueryData, failedQueries: _evaluatorFailedQueries);
   }
 
   final OpenUILibrary library;
 
-  static final _stmtRe = RegExp(r'^([A-Za-z_][A-Za-z0-9_]*|\$[A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*(.+)$');
+  static final _stmtRe = RegExp(
+      r'^([A-Za-z_][A-Za-z0-9_]*|\$[A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*(.+)$');
 
-  IncrementalStats get stats => IncrementalStats(parseCalls: _parseCalls, linesParsed: _linesParsed, freshEvaluations: _evaluator.freshEvaluations);
+  IncrementalStats get stats => IncrementalStats(
+      parseCalls: _parseCalls,
+      linesParsed: _linesParsed,
+      freshEvaluations: _evaluator.freshEvaluations);
 
   /// The program behind the parser's current result, for
   /// [StreamingParser] to attach to its combined result (a fresh
   /// [ParseResult] of its own — see [parsedProgramOf]).
   ({Map<String, Expr> statements, OpenUILibrary library}) get parsedProgram => (
-        statements: {for (final entry in _statements.entries) entry.key: entry.value.expr},
+        statements: {
+          for (final entry in _statements.entries) entry.key: entry.value.expr
+        },
         library: library,
       );
 
@@ -2988,7 +3183,11 @@ class IncrementalOpenUIParser {
   Map<String, Object?> _lastQueryData = {};
   Set<String> _lastFailedQueries = {};
 
-  ParseResult parse(String text, {Map<String, Object?> state = const {}, Map<String, Object?> queryData = const {}, bool streaming = false, Set<String> failedQueries = const {}}) {
+  ParseResult parse(String text,
+      {Map<String, Object?> state = const {},
+      Map<String, Object?> queryData = const {},
+      bool streaming = false,
+      Set<String> failedQueries = const {}}) {
     _parseCalls++;
     // Same preparation as the one-shot path; the line machinery
     // below then sees only program lines (its own marker branches
@@ -2999,14 +3198,18 @@ class IncrementalOpenUIParser {
       rawLines = rawLines.sublist(0, rawLines.length - 1);
     }
     var prefix = 0;
-    while (prefix < rawLines.length && prefix < _rawLines.length && rawLines[prefix] == _rawLines[prefix]) {
+    while (prefix < rawLines.length &&
+        prefix < _rawLines.length &&
+        rawLines[prefix] == _rawLines[prefix]) {
       prefix++;
     }
     var changed = <String>{};
     if (prefix < _rawLines.length || prefix < rawLines.length) {
       changed = _applyLineSuffix(prefix, rawLines);
     }
-    if (!_mapsEqual(state, _lastState) || !_mapsEqual(queryData, _lastQueryData) || !_setsEqual(failedQueries, _lastFailedQueries)) {
+    if (!_mapsEqual(state, _lastState) ||
+        !_mapsEqual(queryData, _lastQueryData) ||
+        !_setsEqual(failedQueries, _lastFailedQueries)) {
       changed = _statements.keys.toSet();
       _evaluator.invalidateAll();
       _unresolvedBuckets.clear();
@@ -3049,7 +3252,9 @@ class IncrementalOpenUIParser {
     // evaluates it twice with the second call a memo hit, so dedupe.)
     final topLevels = <String>[..._varNames];
     final rootName = _resolveRootName();
-    if (rootName != null && !topLevels.contains(rootName)) topLevels.add(rootName);
+    if (rootName != null && !topLevels.contains(rootName)) {
+      topLevels.add(rootName);
+    }
     _unresolvedBuckets.removeWhere((k, _) => !topLevels.contains(k));
     _evaluator.freshStatements.clear();
 
@@ -3077,7 +3282,9 @@ class IncrementalOpenUIParser {
         // Clean root: statement values come from the memo, variable
         // values from varDefaults/state (a cache hit appends nothing,
         // so buckets are untouched).
-        rootValue = top.startsWith(r'$') ? _evaluator.evalVar(top.substring(1)) : _evaluator._memo[top];
+        rootValue = top.startsWith(r'$')
+            ? _evaluator.evalVar(top.substring(1))
+            : _evaluator._memo[top];
       }
     }
     _lastRootName = rootName;
@@ -3103,13 +3310,25 @@ class IncrementalOpenUIParser {
     final rootNode = rootValue is ElementNode ? rootValue : null;
     if (!_statements.containsKey('root')) {
       if (streaming) {
-        errors.add(rootNode == null ? const OpenUIError('no-root', 'no root statement', warning: true) : const OpenUIError('no-root', 'no root statement, using fallback', warning: true));
+        errors.add(rootNode == null
+            ? const OpenUIError('no-root', 'no root statement', warning: true)
+            : const OpenUIError('no-root', 'no root statement, using fallback',
+                warning: true));
       }
     }
-    final unresolved = streaming ? <String>[] : _unresolvedBuckets.values.expand((s) => s).toSet().toList();
-    final result = ParseResult(root: rootNode, errors: errors, unresolved: unresolved, queries: List.of(_evaluator.queries), mutations: List.of(_evaluator.mutations));
+    final unresolved = streaming
+        ? <String>[]
+        : _unresolvedBuckets.values.expand((s) => s).toSet().toList();
+    final result = ParseResult(
+        root: rootNode,
+        errors: errors,
+        unresolved: unresolved,
+        queries: List.of(_evaluator.queries),
+        mutations: List.of(_evaluator.mutations));
     _parsedPrograms[result] = (
-      statements: {for (final entry in _statements.entries) entry.key: entry.value.expr},
+      statements: {
+        for (final entry in _statements.entries) entry.key: entry.value.expr
+      },
       library: library,
     );
     return result;
@@ -3128,7 +3347,9 @@ class IncrementalOpenUIParser {
       if (name != null && entry.parse.expr != null) {
         changed.add(name);
         final stack = _definitions[name];
-        while (stack != null && stack.isNotEmpty && stack.last.rawIndex >= prefix) {
+        while (stack != null &&
+            stack.isNotEmpty &&
+            stack.last.rawIndex >= prefix) {
           stack.removeLast();
         }
         if (stack == null || stack.isEmpty) {
@@ -3163,7 +3384,9 @@ class IncrementalOpenUIParser {
         _linesParsed++;
       }
       _processed.add(_ProcessedLine(i, line, lp));
-      if (lp.error != null) _parseErrors.add(OpenUIError('parse-failed', lp.error!));
+      if (lp.error != null) {
+        _parseErrors.add(OpenUIError('parse-failed', lp.error!));
+      }
       final name = lp.name;
       if (name != null && lp.expr != null) {
         changed.add(name);
@@ -3172,7 +3395,9 @@ class IncrementalOpenUIParser {
         _statements[name] = stack.last.stmt;
         // Stamp once per expression object: a line the cache hands
         // out again keeps the ids it was stamped with.
-        if (_stampedExprs.add(lp.expr!)) _stampComponentIds(lp.expr!, name, library);
+        if (_stampedExprs.add(lp.expr!)) {
+          _stampComponentIds(lp.expr!, name, library);
+        }
         if (!_firstLine.containsKey(name)) {
           _firstLine[name] = i;
           _order.add(name);
@@ -3206,7 +3431,8 @@ class IncrementalOpenUIParser {
     // returning the stale one. The scan itself is small.
     for (final name in _order) {
       final stmt = _statements[name]!;
-      if (stmt.expr is CallExpr && (stmt.expr as CallExpr).name == library.root) {
+      if (stmt.expr is CallExpr &&
+          (stmt.expr as CallExpr).name == library.root) {
         return name;
       }
     }
@@ -3221,6 +3447,6 @@ class IncrementalOpenUIParser {
     return true;
   }
 
-  bool _setsEqual(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
+  bool _setsEqual(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
 }
-

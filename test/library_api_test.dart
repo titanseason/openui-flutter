@@ -5,8 +5,14 @@ import 'package:openui_lang/openui_lang.dart';
 void main() {
   test('extend replaces a component and prompt lists custom actions', () {
     final lib = openUIStandardLibrary().extend(
-      components: [const ComponentDef('Text', 'Replaced.', [PropDef('text', PropType.string, required: true)])],
-      actions: [const ActionDef('Share', 'Share it', [PropDef('id', PropType.string, required: true)])],
+      components: [
+        const ComponentDef('Text', 'Replaced.',
+            [PropDef('text', PropType.string, required: true)])
+      ],
+      actions: [
+        const ActionDef('Share', 'Share it',
+            [PropDef('id', PropType.string, required: true)])
+      ],
     );
     expect(lib.byName['Text']!.description, 'Replaced.');
     expect(lib.prompt(), contains('Share('));
@@ -17,11 +23,20 @@ void main() {
     final extended = base.extend(
       remove: ['Text', 'Card'],
       components: [
-        const ComponentDef('Card', 'New card.', [PropDef('children', PropType.nodeList, required: true)]),
-        const ComponentDef('Text', 'First.', [PropDef('text', PropType.string, required: true)]),
-        const ComponentDef('Text', 'Second.', [PropDef('text', PropType.string, required: true)]),
+        const ComponentDef('Card', 'New card.',
+            [PropDef('children', PropType.nodeList, required: true)]),
+        const ComponentDef('Text', 'First.',
+            [PropDef('text', PropType.string, required: true)]),
+        const ComponentDef('Text', 'Second.',
+            [PropDef('text', PropType.string, required: true)]),
       ],
-      functions: [defineFunction(name: 'Double', description: 'Double it', params: [const PropDef('n', PropType.number, required: true)], fn: (args) => (args['n'] as num) * 2)],
+      functions: [
+        defineFunction(
+            name: 'Double',
+            description: 'Double it',
+            params: [const PropDef('n', PropType.number, required: true)],
+            fn: (args) => (args['n'] as num) * 2)
+      ],
     );
     // Card was removed and re-added, so it survives; Text is the later def.
     expect(extended.byName['Card']!.description, 'New card.');
@@ -34,9 +49,11 @@ void main() {
   });
 
   test('extend keeps the root and merges builders across chained extends', () {
-    final lib = openUIStandardLibrary(root: 'Card')
-        .extend(builders: {'A': (context, node, renderChild) => const SizedBox.shrink()})
-        .extend(builders: {'B': (context, node, renderChild) => const SizedBox.shrink()});
+    final lib = openUIStandardLibrary(root: 'Card').extend(builders: {
+      'A': (context, node, renderChild) => const SizedBox.shrink()
+    }).extend(builders: {
+      'B': (context, node, renderChild) => const SizedBox.shrink()
+    });
     expect(lib.root, 'Card');
     expect(lib.registry!.lookup('A'), isNotNull);
     expect(lib.registry!.lookup('B'), isNotNull);
@@ -47,13 +64,17 @@ void main() {
     // ignore: deprecated_member_use — this test pins the alias itself.
     final b = openUIMvpLibrary();
     expect(a.root, b.root);
-    expect(a.components.map((c) => c.name).toList(), b.components.map((c) => c.name).toList());
+    expect(a.components.map((c) => c.name).toList(),
+        b.components.map((c) => c.name).toList());
     expect(a.prompt(), b.prompt());
   });
 
   test('prompt options: preamble, rules, examples, includeBuiltins', () {
     final lib = openUIStandardLibrary().extend(
-      actions: [const ActionDef('Share', 'Share it', [PropDef('id', PropType.string, required: true)])],
+      actions: [
+        const ActionDef('Share', 'Share it',
+            [PropDef('id', PropType.string, required: true)])
+      ],
     );
     final full = lib.prompt(
       preamble: 'You are a UI generator.',
@@ -74,7 +95,10 @@ void main() {
 
   test('custom action with wrong argument type is a no-op', () {
     final lib = openUIStandardLibrary().extend(
-      actions: [const ActionDef('Share', 'Share it', [PropDef('id', PropType.string, required: true)])],
+      actions: [
+        const ActionDef('Share', 'Share it',
+            [PropDef('id', PropType.string, required: true)])
+      ],
     );
     final result = parseOpenUI('root = Button("Go", @Share(42))', lib);
     expect(result.root!.props['action'], isNull);
@@ -83,16 +107,24 @@ void main() {
 
   test('custom action missing a required argument is a no-op', () {
     final lib = openUIStandardLibrary().extend(
-      actions: [const ActionDef('Share', 'Share it', [PropDef('id', PropType.string, required: true)])],
+      actions: [
+        const ActionDef('Share', 'Share it',
+            [PropDef('id', PropType.string, required: true)])
+      ],
     );
     final result = parseOpenUI('root = Button("Go", @Share())', lib);
     expect(result.root!.props['action'], isNull);
     expect(result.errors.map((e) => e.code), contains('runtime-error'));
   });
 
-  test('valid custom action passes through, undeclared action still passes through', () {
+  test(
+      'valid custom action passes through, undeclared action still passes through',
+      () {
     final lib = openUIStandardLibrary().extend(
-      actions: [const ActionDef('Share', 'Share it', [PropDef('id', PropType.string, required: true)])],
+      actions: [
+        const ActionDef('Share', 'Share it',
+            [PropDef('id', PropType.string, required: true)])
+      ],
     );
     final ok = parseOpenUI('root = Button("Go", @Share("abc"))', lib);
     final action = ok.root!.props['action'] as ActionValue;
@@ -108,7 +140,10 @@ void main() {
   test('action name colliding with a built-in is rejected', () {
     expect(
       () => openUIStandardLibrary().extend(
-        actions: [const ActionDef('Set', 'Clash.', [PropDef('x', PropType.string, required: true)])],
+        actions: [
+          const ActionDef(
+              'Set', 'Clash.', [PropDef('x', PropType.string, required: true)])
+        ],
       ),
       throwsArgumentError,
     );
@@ -121,11 +156,17 @@ void main() {
     );
   });
 
-  testWidgets('extend builders render through library.registry without a separate registry argument', (tester) async {
+  testWidgets(
+      'extend builders render through library.registry without a separate registry argument',
+      (tester) async {
     final lib = openUIStandardLibrary().extend(
-      components: [const ComponentDef('PriceTag', 'Test-only custom component.', [PropDef('label', PropType.string, required: true)])],
+      components: [
+        const ComponentDef('PriceTag', 'Test-only custom component.',
+            [PropDef('label', PropType.string, required: true)])
+      ],
       builders: {
-        'PriceTag': (context, node, renderChild) => Text('tag:${node.stringOf('label')}'),
+        'PriceTag': (context, node, renderChild) =>
+            Text('tag:${node.stringOf('label')}'),
       },
     );
     expect(lib.registry, isNotNull);
@@ -144,14 +185,19 @@ void main() {
     expect(find.text('tag:x'), findsOneWidget);
   });
 
-  testWidgets('explicit registry argument wins over library.registry', (tester) async {
+  testWidgets('explicit registry argument wins over library.registry',
+      (tester) async {
     final lib = openUIStandardLibrary().extend(
-      components: [const ComponentDef('PriceTag', 'Test-only custom component.', [PropDef('label', PropType.string, required: true)])],
+      components: [
+        const ComponentDef('PriceTag', 'Test-only custom component.',
+            [PropDef('label', PropType.string, required: true)])
+      ],
       builders: {
         'PriceTag': (context, node, renderChild) => const Text('from-library'),
       },
     );
-    final explicit = ComponentRegistry().withBuilder('PriceTag', (context, node, renderChild) => const Text('from-explicit'));
+    final explicit = ComponentRegistry().withBuilder('PriceTag',
+        (context, node, renderChild) => const Text('from-explicit'));
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

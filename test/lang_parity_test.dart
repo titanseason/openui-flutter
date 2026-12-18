@@ -5,14 +5,18 @@ import 'package:openui_lang/openui_lang.dart';
 void main() {
   final library = openUIStandardLibrary();
 
-  testWidgets('failed Query shows error view and @Run retries it', (tester) async {
+  testWidgets('failed Query shows error view and @Run retries it',
+      (tester) async {
     var calls = 0;
     var toolErrors = 0;
     Future<Object?> provider(String tool, Map<String, Object?> params) async {
       calls++;
       if (calls == 1) throw StateError('boom');
-      return {'rows': [1, 2]};
+      return {
+        'rows': [1, 2]
+      };
     }
+
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -38,14 +42,17 @@ btn = Button("重试", Action([@Run(tickets)]))
     expect(calls, 2);
   });
 
-  testWidgets('failed Query in controller mode renders theme errorBuilder', (tester) async {
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => throw StateError('boom');
+  testWidgets('failed Query in controller mode renders theme errorBuilder',
+      (tester) async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        throw StateError('boom');
     final theme = OpenUIThemeData(
       colors: OpenUIThemeData.light().colors,
       chartPalette: OpenUIThemeData.light().chartPalette,
       errorBuilder: (context, error) => Text('custom-error:${error.code}'),
     );
-    final controller = OpenUIController(library: library, toolProvider: provider, theme: theme);
+    final controller = OpenUIController(
+        library: library, toolProvider: provider, theme: theme);
     addTearDown(controller.dispose);
     controller.push('''
 root = TextContent("" + @Count(tickets.rows))
@@ -53,13 +60,15 @@ tickets = Query("list_tickets", {})
 ''');
     controller.finish();
     await tester.pumpWidget(
-      MaterialApp(home: OpenUIRenderer(library: library, controller: controller)),
+      MaterialApp(
+          home: OpenUIRenderer(library: library, controller: controller)),
     );
     await tester.pumpAndSettle();
     expect(find.text('custom-error:tool-error'), findsOneWidget);
   });
 
-  testWidgets('Modal opens as a dialog and does not reopen after close', (tester) async {
+  testWidgets('Modal opens as a dialog and does not reopen after close',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -81,10 +90,11 @@ m = Modal("标题", true, [TextContent("弹窗内容")])
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('replacement Modal at same position opens after first is closed', (tester) async {
+  testWidgets('replacement Modal at same position opens after first is closed',
+      (tester) async {
     Widget widgetFor(String response) => MaterialApp(
-      home: OpenUIRenderer(library: library, response: response),
-    );
+          home: OpenUIRenderer(library: library, response: response),
+        );
     await tester.pumpWidget(
       widgetFor('''
 root = Stack([m])
@@ -111,7 +121,8 @@ m2 = Modal("标题二", true, [TextContent("内容二")])
     expect(find.text('内容二'), findsOneWidget);
   });
 
-  testWidgets('EditableTable cell edits + Save Changes write rows under name', (tester) async {
+  testWidgets('EditableTable cell edits + Save Changes write rows under name',
+      (tester) async {
     final states = <Map<String, Object?>>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -131,12 +142,19 @@ t = EditableTable("staff", [{"type": "text", "key": "name", "header": "姓名"},
     expect(states.last['staff:r1:name'], 'zhang');
     await tester.tap(find.text('Save Changes'));
     await tester.pump();
-    expect(states.last['staff'], equals([
-      {'id': 'r1', 'values': ['zhang', 30]},
-    ]));
+    expect(
+        states.last['staff'],
+        equals([
+          {
+            'id': 'r1',
+            'values': ['zhang', 30]
+          },
+        ]));
   });
 
-  testWidgets('EditableTable without name keys cells by statement and Save writes nothing', (tester) async {
+  testWidgets(
+      'EditableTable without name keys cells by statement and Save writes nothing',
+      (tester) async {
     final states = <Map<String, Object?>>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -159,7 +177,8 @@ t = EditableTable(null, [{"type": "text", "key": "name", "header": "姓名"}], [
     expect(states.every((s) => !s.containsKey('')), isTrue);
   });
 
-  testWidgets('parse callbacks fire once when streaming ends, not per frame', (tester) async {
+  testWidgets('parse callbacks fire once when streaming ends, not per frame',
+      (tester) async {
     var parseResults = 0;
     var parseErrors = 0;
     final widget = OpenUIRenderer(
@@ -193,7 +212,8 @@ t = EditableTable(null, [{"type": "text", "key": "name", "header": "姓名"}], [
     expect(parseErrors, 1);
   });
 
-  testWidgets('parse callbacks fire once for a non-streaming response', (tester) async {
+  testWidgets('parse callbacks fire once for a non-streaming response',
+      (tester) async {
     var parseResults = 0;
     await tester.pumpWidget(
       MaterialApp(

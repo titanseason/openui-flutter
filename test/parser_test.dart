@@ -26,7 +26,8 @@ root = TextContent("新")
   });
 
   test('root fallback uses first root-component statement', () {
-    final r = parseOpenUI('title = TextContent("订单")\npage = Card([title])\n', library);
+    final r = parseOpenUI(
+        'title = TextContent("订单")\npage = Card([title])\n', library);
     // Card is not the library root (Stack), so no fallback: no-root is a
     // warning and is removed on a complete parse.
     expect(r.root, isNull);
@@ -41,7 +42,8 @@ bad = NoSuch("x")
 broken = TextContent()
 ''', library);
     expect(r.root, isNotNull);
-    expect(r.errors.map((e) => e.code), containsAll(['unknown-component', 'missing-required']));
+    expect(r.errors.map((e) => e.code),
+        containsAll(['unknown-component', 'missing-required']));
     final children = r.root!.nodesOf('children');
     expect(children.map((c) => c.component), ['TextContent']);
   });
@@ -90,35 +92,47 @@ btn = Button("保存", @Set($saved, true))
 
   test('custom function', () {
     final lib = openUIStandardLibrary(functions: [percentDef()]);
-    final r = parseOpenUI('root = TextContent("完成率: " + @Percent(30, 120))\n', lib);
+    final r =
+        parseOpenUI('root = TextContent("完成率: " + @Percent(30, 120))\n', lib);
     expect(r.root!.stringOf('text'), '完成率: 25.0%');
   });
 
-  test('custom function: default, missing, literal type error, excess args', () {
+  test('custom function: default, missing, literal type error, excess args',
+      () {
     final lib = openUIStandardLibrary(functions: [percentDef()]);
     // Default total = 100.
-    expect(parseOpenUI('root = TextContent("" + @Percent(42))\n', lib).root!.stringOf('text'), '42.0%');
+    expect(
+        parseOpenUI('root = TextContent("" + @Percent(42))\n', lib)
+            .root!
+            .stringOf('text'),
+        '42.0%');
     // Missing required part.
     final missing = parseOpenUI('root = TextContent("" + @Percent())\n', lib);
     expect(missing.errors.map((e) => e.code), contains('missing-required'));
     // Literal wrong type for required param.
-    final wrong = parseOpenUI('root = TextContent("" + @Percent("42", 120))\n', lib);
+    final wrong =
+        parseOpenUI('root = TextContent("" + @Percent("42", 120))\n', lib);
     expect(wrong.errors.map((e) => e.code), contains('type-mismatch'));
     expect(wrong.root!.stringOf('text'), '');
     // Excess args are dropped, call still runs.
-    final excess = parseOpenUI('root = TextContent("" + @Percent(30, 120, 999))\n', lib);
+    final excess =
+        parseOpenUI('root = TextContent("" + @Percent(30, 120, 999))\n', lib);
     expect(excess.errors.map((e) => e.code), contains('excess-args'));
     expect(excess.root!.stringOf('text'), '25.0%');
     // Optional wrong type: default applies, call runs.
-    final optWrong = parseOpenUI('root = TextContent("" + @Percent(30, "x"))\n', lib);
+    final optWrong =
+        parseOpenUI('root = TextContent("" + @Percent(30, "x"))\n', lib);
     expect(optWrong.errors.map((e) => e.code), contains('type-mismatch'));
     expect(optWrong.root!.stringOf('text'), '30.0%');
   });
 
-  test('custom function: runtime null is silent, returns mismatch is runtime-error', () {
+  test(
+      'custom function: runtime null is silent, returns mismatch is runtime-error',
+      () {
     final lib = openUIStandardLibrary(functions: [percentDef()]);
     // Unset $variable: required runtime null, no error, call is null.
-    final runtimeNull = parseOpenUI('root = TextContent("完成率: " + @Percent(\$missing, 120))\n', lib);
+    final runtimeNull = parseOpenUI(
+        'root = TextContent("完成率: " + @Percent(\$missing, 120))\n', lib);
     expect(runtimeNull.errors, isEmpty);
     expect(runtimeNull.root!.stringOf('text'), '完成率: ');
     // Returns mismatch.
@@ -134,19 +148,23 @@ btn = Button("保存", @Set($saved, true))
     final bad = parseOpenUI('root = TextContent("" + @Bad())\n', badReturns);
     expect(bad.errors.map((e) => e.code), contains('runtime-error'));
     // Unknown function.
-    final unknown = parseOpenUI('root = TextContent("Total: " + @Total(items))\n', lib);
+    final unknown =
+        parseOpenUI('root = TextContent("Total: " + @Total(items))\n', lib);
     expect(unknown.errors.map((e) => e.code), contains('unknown-function'));
     expect(unknown.root!.stringOf('text'), 'Total: ');
     // A custom function may not reuse a built-in name.
     expect(
       () => openUIStandardLibrary(functions: [
-        defineFunction(name: 'Sum', description: 'shadow', params: const [], fn: (_) => 0),
+        defineFunction(
+            name: 'Sum', description: 'shadow', params: const [], fn: (_) => 0),
       ]),
       throwsArgumentError,
     );
   });
 
-  test('built-in functions: Sum converts, Filter/Count nest, Each with field access', () {
+  test(
+      'built-in functions: Sum converts, Filter/Count nest, Each with field access',
+      () {
     final r = parseOpenUI('''
 root = TextContent("总数: " + @Sum(sales) + ", 开放: " + @Count(@Filter(rows, "status", "==", "open")))
 sales = ["1", 2]
@@ -160,15 +178,18 @@ rows = [{"priority": "高"}, {"priority": "低"}]
 ''', library);
     expect(each.root, isNotNull);
     expect(each.errors, isEmpty);
-    expect(each.root!.nodesOf('children').map((c) => c.stringOf('text')), ['高', '低']);
-    final round = parseOpenUI('root = TextContent("" + @Round(3.14159, 2))\n', library);
+    expect(each.root!.nodesOf('children').map((c) => c.stringOf('text')),
+        ['高', '低']);
+    final round =
+        parseOpenUI('root = TextContent("" + @Round(3.14159, 2))\n', library);
     expect(round.root!.stringOf('text'), '3.14');
   });
 
   test('function prompt lists built-ins and custom functions', () {
     final lib = openUIStandardLibrary(functions: [percentDef()]);
     expect(lib.prompt(), contains('@Count('));
-    expect(lib.prompt(), contains('@Percent(part: number, total?: number) -> string'));
+    expect(lib.prompt(),
+        contains('@Percent(part: number, total?: number) -> string'));
   });
 
   test('library prompt lists the single library', () {
@@ -188,12 +209,14 @@ rows = [{"priority": "高"}, {"priority": "低"}]
     // the only cycle protection.
     final self = parseOpenUI('root = TextContent("hi")\n\$a = \$a\n', library);
     expect(self.root, isNotNull);
-    final mutual =
-        parseOpenUI('root = TextContent("hi")\n\$a = \$b\n\$b = \$a\n', library);
+    final mutual = parseOpenUI(
+        'root = TextContent("hi")\n\$a = \$b\n\$b = \$a\n', library);
     expect(mutual.root, isNotNull);
   });
 
-  test('component default variable cycles report a cycle error, no stack overflow', () {
+  test(
+      'component default variable cycles report a cycle error, no stack overflow',
+      () {
     // Regression (language B1): element defaults evaluate live, so a
     // component default reading its own variable recursed forever.
     final self = parseOpenUI(

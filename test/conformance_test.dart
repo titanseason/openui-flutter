@@ -76,7 +76,9 @@ t1 = Series("Trend", [5, 12, 8, 20])
   testWidgets('conformance: form + Query screen program', (tester) async {
     Future<Object?> provider(String tool, Map<String, Object?> params) async {
       if (tool != 'get_weather') throw StateError('unknown tool $tool');
-      return {'rows': ['Sunny', 'Cloudy', 'Rain']};
+      return {
+        'rows': ['Sunny', 'Cloudy', 'Rain']
+      };
     }
 
     final controller = OpenUIController(

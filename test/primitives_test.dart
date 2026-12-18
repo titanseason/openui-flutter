@@ -9,7 +9,8 @@ void main() {
 
   testWidgets('TableSkeleton shows while a Table Query loads', (tester) async {
     final completer = Completer<Object?>();
-    Future<Object?> provider(String tool, Map<String, Object?> params) => completer.future;
+    Future<Object?> provider(String tool, Map<String, Object?> params) =>
+        completer.future;
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -29,7 +30,8 @@ tickets = Query("list_tickets", {})
     expect(find.byType(DataTable), findsNothing);
   });
 
-  testWidgets('Citation renders [n] and Sources renders titles', (tester) async {
+  testWidgets('Citation renders [n] and Sources renders titles',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -50,7 +52,8 @@ tickets = Query("list_tickets", {})
     expect(find.text('B'), findsOneWidget);
   });
 
-  testWidgets('Skeleton renders count bars and TableSkeleton renders a grid', (tester) async {
+  testWidgets('Skeleton renders count bars and TableSkeleton renders a grid',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -68,13 +71,17 @@ tickets = Query("list_tickets", {})
     // via Container.color, so the predicate reads the decoration.
     expect(
       find.byWidgetPredicate(
-        (w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == Colors.grey.shade300,
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).color == Colors.grey.shade300,
       ),
       findsNWidgets(9),
     );
   });
 
-  testWidgets('Citation tap calls onTap and does nothing without it', (tester) async {
+  testWidgets('Citation tap calls onTap and does nothing without it',
+      (tester) async {
     var tapped = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -96,12 +103,17 @@ tickets = Query("list_tickets", {})
     expect(tapped, 1);
   });
 
-  testWidgets('Sources renders a favicon image when faviconUrl is present', (tester) async {
+  testWidgets('Sources renders a favicon image when faviconUrl is present',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: Sources(items: [
-            (title: 'Site', url: 'https://example.com', faviconUrl: 'https://example.com/favicon.png'),
+            (
+              title: 'Site',
+              url: 'https://example.com',
+              faviconUrl: 'https://example.com/favicon.png'
+            ),
           ]),
         ),
       ),
@@ -110,8 +122,11 @@ tickets = Query("list_tickets", {})
     expect(find.byType(Image), findsOneWidget);
   });
 
-  testWidgets('Table Query error surfaces error text instead of an empty column', (tester) async {
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => throw StateError('boom');
+  testWidgets(
+      'Table Query error surfaces error text instead of an empty column',
+      (tester) async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        throw StateError('boom');
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -130,7 +145,8 @@ tickets = Query("list_tickets", {})
     expect(find.byType(DataTable), findsNothing);
   });
 
-  testWidgets('Table Query error uses theme errorBuilder in controller mode', (tester) async {
+  testWidgets('Table Query error uses theme errorBuilder in controller mode',
+      (tester) async {
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
       toolProvider: (tool, params) async => throw StateError('boom'),
@@ -148,7 +164,9 @@ tickets = Query("list_tickets", {})
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();

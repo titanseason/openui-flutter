@@ -17,13 +17,16 @@ typedef YDomain = ({double min, double max, List<double> ticks});
 /// React cartesian rule); scatter axes pass false. [pixelsPerTick]
 /// sets the target tick density (40 for value axes, 60 for the
 /// wider bottom labels).
-YDomain niceDomain(double dataMin, double dataMax, double plotSize, {bool throughZero = true, double pixelsPerTick = 40}) {
+YDomain niceDomain(double dataMin, double dataMax, double plotSize,
+    {bool throughZero = true, double pixelsPerTick = 40}) {
   var lo = throughZero ? math.min(0, dataMin) : dataMin;
   var hi = throughZero ? math.max(0, dataMax) : dataMax;
   if (lo == hi) hi = lo + 1;
   final target = math.max(2, (plotSize / pixelsPerTick).floor());
   final span = hi - lo;
-  var step = math.pow(10, (math.log(span / target) / math.ln10).floorToDouble()).toDouble();
+  var step = math
+      .pow(10, (math.log(span / target) / math.ln10).floorToDouble())
+      .toDouble();
   final err = (span / target) / step;
   if (err >= math.sqrt(50)) {
     step *= 10;
@@ -35,7 +38,11 @@ YDomain niceDomain(double dataMin, double dataMax, double plotSize, {bool throug
   final niceMin = (lo / step).floor() * step;
   final niceMax = (hi / step).ceil() * step;
   final count = ((niceMax - niceMin) / step).round();
-  return (min: niceMin, max: niceMax, ticks: [for (var i = 0; i <= count; i++) niceMin + i * step]);
+  return (
+    min: niceMin,
+    max: niceMax,
+    ticks: [for (var i = 0; i <= count; i++) niceMin + i * step]
+  );
 }
 
 /// Raw data bounds over every series, hidden or not, so toggling
@@ -106,7 +113,10 @@ double axisWidthForTicks(List<double> ticks) {
   if (ticks.isEmpty) return 0;
   var w = 0.0;
   for (final t in ticks) {
-    final tp = TextPainter(text: TextSpan(text: formatAxisTick(t), style: _axisStyle), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(
+        text: TextSpan(text: formatAxisTick(t), style: _axisStyle),
+        textDirection: TextDirection.ltr)
+      ..layout();
     w = math.max(w, tp.width);
   }
   return w + 8;
@@ -123,7 +133,9 @@ double yForValue(double v, YDomain domain, double plotH) {
 /// Y axis line, horizontal gridlines, and right-aligned tick
 /// labels. Gridlines span the plot only, starting at the axis.
 /// (Scatter keeps this combined painter: it never scrolls.)
-void _paintAxisTicks(Canvas canvas, YDomain domain, double axisW, double plotW, double plotH, {ChartColors colors = const ChartColors()}) {
+void _paintAxisTicks(
+    Canvas canvas, YDomain domain, double axisW, double plotW, double plotH,
+    {ChartColors colors = const ChartColors()}) {
   final gridPaint = Paint()
     ..color = colors.grid
     ..style = PaintingStyle.stroke
@@ -136,7 +148,10 @@ void _paintAxisTicks(Canvas canvas, YDomain domain, double axisW, double plotW, 
   for (final t in domain.ticks) {
     final y = yForValue(t, domain, plotH);
     canvas.drawLine(Offset(axisW, y), Offset(axisW + plotW, y), gridPaint);
-    final tp = TextPainter(text: TextSpan(text: formatAxisTick(t), style: _axisLabelStyle(colors)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(
+        text: TextSpan(text: formatAxisTick(t), style: _axisLabelStyle(colors)),
+        textDirection: TextDirection.ltr)
+      ..layout();
     tp.paint(canvas, Offset(axisW - 4 - tp.width, y - tp.height / 2));
   }
 }
@@ -144,23 +159,28 @@ void _paintAxisTicks(Canvas canvas, YDomain domain, double axisW, double plotW, 
 /// Bottom value axis (horizontal bars, scatter X): vertical
 /// gridlines plus labels in the strip below the plot.
 /// [barX] is the plot's left edge, [barW] its width.
-void _paintValueTicksBottom(Canvas canvas, YDomain domain, double barX, double barW, double plotH, {ChartColors colors = const ChartColors()}) {
+void _paintValueTicksBottom(
+    Canvas canvas, YDomain domain, double barX, double barW, double plotH,
+    {ChartColors colors = const ChartColors()}) {
   final gridPaint = Paint()
     ..color = colors.grid
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1;
-  double xOf(double v) => barX + barW * (v - domain.min) / (domain.max - domain.min);
+  double xOf(double v) =>
+      barX + barW * (v - domain.min) / (domain.max - domain.min);
   for (final t in domain.ticks) {
     final x = xOf(t);
     canvas.drawLine(Offset(x, 0), Offset(x, plotH), gridPaint);
-    _paintWrappedLabel(canvas, formatAxisTick(t), x, plotH, 60, 1, colors: colors);
+    _paintWrappedLabel(canvas, formatAxisTick(t), x, plotH, 60, 1,
+        colors: colors);
   }
 }
 
 /// Y axis line plus right-aligned tick labels, without gridlines:
 /// the fixed column beside a scrolling plot (the gridlines scroll
 /// with the plot, so the plot painter draws them).
-void _paintYAxis(Canvas canvas, YDomain domain, double axisW, double plotH, {ChartColors colors = const ChartColors()}) {
+void _paintYAxis(Canvas canvas, YDomain domain, double axisW, double plotH,
+    {ChartColors colors = const ChartColors()}) {
   final axisPaint = Paint()
     ..color = colors.border
     ..style = PaintingStyle.stroke
@@ -168,7 +188,10 @@ void _paintYAxis(Canvas canvas, YDomain domain, double axisW, double plotH, {Cha
   canvas.drawLine(Offset(axisW, 0), Offset(axisW, plotH), axisPaint);
   for (final t in domain.ticks) {
     final y = yForValue(t, domain, plotH);
-    final tp = TextPainter(text: TextSpan(text: formatAxisTick(t), style: _axisLabelStyle(colors)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(
+        text: TextSpan(text: formatAxisTick(t), style: _axisLabelStyle(colors)),
+        textDirection: TextDirection.ltr)
+      ..layout();
     tp.paint(canvas, Offset(axisW - 4 - tp.width, y - tp.height / 2));
   }
 }
@@ -183,7 +206,10 @@ void _paintYAxis(Canvas canvas, YDomain domain, double axisW, double plotH, {Cha
 // the layout object, so they can never disagree.
 
 double _labelLineHeight() {
-  final tp = TextPainter(text: const TextSpan(text: 'Ag', style: _axisStyle), textDirection: TextDirection.ltr)..layout();
+  final tp = TextPainter(
+      text: const TextSpan(text: 'Ag', style: _axisStyle),
+      textDirection: TextDirection.ltr)
+    ..layout();
   return tp.height;
 }
 
@@ -195,7 +221,12 @@ double _singleLineBand() => math.max(_labelLineHeight() + 13, 30);
 /// (word-wrapped, no truncation).
 bool _labelFits(String label, double width, int maxLines) {
   if (width <= 0) return false;
-  final tp = TextPainter(text: TextSpan(text: label, style: _axisStyle), textDirection: TextDirection.ltr, maxLines: maxLines, ellipsis: '…')..layout(maxWidth: width);
+  final tp = TextPainter(
+      text: TextSpan(text: label, style: _axisStyle),
+      textDirection: TextDirection.ltr,
+      maxLines: maxLines,
+      ellipsis: '…')
+    ..layout(maxWidth: width);
   return !tp.didExceedMaxLines;
 }
 
@@ -212,7 +243,12 @@ double _narrowestFullWidth(String label, double lo, double hi, int maxLines) {
       lo = mid;
     }
   }
-  final tp = TextPainter(text: TextSpan(text: label, style: _axisStyle), textDirection: TextDirection.ltr, maxLines: maxLines, ellipsis: '…')..layout(maxWidth: hi);
+  final tp = TextPainter(
+      text: TextSpan(text: label, style: _axisStyle),
+      textDirection: TextDirection.ltr,
+      maxLines: maxLines,
+      ellipsis: '…')
+    ..layout(maxWidth: hi);
   var w = 0.0;
   for (final line in tp.computeLineMetrics()) {
     w = math.max(w, line.width);
@@ -222,7 +258,12 @@ double _narrowestFullWidth(String label, double lo, double hi, int maxLines) {
 
 /// Lines [label] wraps into at [width], capped by [maxLines].
 int _labelLines(String label, double width, int maxLines) {
-  final tp = TextPainter(text: TextSpan(text: label, style: _axisStyle), textDirection: TextDirection.ltr, maxLines: maxLines, ellipsis: '…')..layout(maxWidth: width);
+  final tp = TextPainter(
+      text: TextSpan(text: label, style: _axisStyle),
+      textDirection: TextDirection.ltr,
+      maxLines: maxLines,
+      ellipsis: '…')
+    ..layout(maxWidth: width);
   return tp.computeLineMetrics().length;
 }
 
@@ -244,7 +285,10 @@ double _densitySlot(String density) {
 /// scroll defaults to multiLine; angled only survives in
 /// condensed mode, and narrow containers (< 300px) force
 /// singleLine in scroll mode.
-String _resolveTickVariant({required bool condensed, String? tickVariant, required double viewportWidth}) {
+String _resolveTickVariant(
+    {required bool condensed,
+    String? tickVariant,
+    required double viewportWidth}) {
   if (condensed) return tickVariant ?? 'singleLine';
   if (viewportWidth < 300) return 'singleLine';
   if (tickVariant == 'angled') return 'singleLine';
@@ -257,20 +301,62 @@ String _resolveTickVariant({required bool condensed, String? tickVariant, requir
 /// angled labels; [labelInterval] thins condensed labels (1 =
 /// every label); [labelWidth] is the box a condensed label wraps
 /// or truncates to (in scroll mode it is just the slot width).
-typedef CartesianLayout = ({YDomain domain, double axisW, double slotWidth, double contentWidth, double labelH, double plotH, int lineCap, bool needsScroll, bool condensed, double labelAngle, int labelInterval, double labelWidth});
+typedef CartesianLayout = ({
+  YDomain domain,
+  double axisW,
+  double slotWidth,
+  double contentWidth,
+  double labelH,
+  double plotH,
+  int lineCap,
+  bool needsScroll,
+  bool condensed,
+  double labelAngle,
+  int labelInterval,
+  double labelWidth
+});
 
-CartesianLayout cartesianLayout({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, String density = 'default', bool condensed = false, String? tickVariant}) {
-  final variant = _resolveTickVariant(condensed: condensed, tickVariant: tickVariant, viewportWidth: viewport.width);
+CartesianLayout cartesianLayout(
+    {required List<String> categories,
+    required List<List<double?>> all,
+    required bool stacked,
+    required Size viewport,
+    String density = 'default',
+    bool condensed = false,
+    String? tickVariant}) {
+  final variant = _resolveTickVariant(
+      condensed: condensed,
+      tickVariant: tickVariant,
+      viewportWidth: viewport.width);
   if (condensed) {
-    return _condensedLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, variant: variant);
+    return _condensedLayoutPass(
+        categories: categories,
+        all: all,
+        stacked: stacked,
+        viewport: viewport,
+        variant: variant);
   }
   // The buttons take a row below the plot, so a scrolling chart
   // gets a second pass with the reduced height. A smaller height
   // can only widen slots (fewer label lines fit), never un-scroll,
   // so the second pass stays consistent.
-  var layout = _cartesianLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, buttonsH: 0, base: _densitySlot(density), variant: variant);
+  var layout = _cartesianLayoutPass(
+      categories: categories,
+      all: all,
+      stacked: stacked,
+      viewport: viewport,
+      buttonsH: 0,
+      base: _densitySlot(density),
+      variant: variant);
   if (layout.needsScroll) {
-    layout = _cartesianLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, buttonsH: 36, base: _densitySlot(density), variant: variant);
+    layout = _cartesianLayoutPass(
+        categories: categories,
+        all: all,
+        stacked: stacked,
+        viewport: viewport,
+        buttonsH: 36,
+        base: _densitySlot(density),
+        variant: variant);
   }
   return layout;
 }
@@ -278,14 +364,20 @@ CartesianLayout cartesianLayout({required List<String> categories, required List
 /// Fit (condensed) geometry: every category shares the container
 /// width, nothing scrolls, and labels are thinned, wrapped or
 /// rotated per React's condensed layout rules.
-CartesianLayout _condensedLayoutPass({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, required String variant}) {
+CartesianLayout _condensedLayoutPass(
+    {required List<String> categories,
+    required List<List<double?>> all,
+    required bool stacked,
+    required Size viewport,
+    required String variant}) {
   final n = categories.length;
   final chartH = viewport.height;
   final mm = stacked ? stackedMinMax(all, n) : minMaxOf(all);
   final lineHeight = _labelLineHeight();
   final singleLineH = _singleLineBand();
   final cap = math.max(singleLineH, (chartH * 0.5).floorToDouble());
-  final multiLineCap = math.max(1, math.min(3, ((cap - 13) / lineHeight).floor()));
+  final multiLineCap =
+      math.max(1, math.min(3, ((cap - 13) / lineHeight).floor()));
   var domain = niceDomain(mm.min, mm.max, math.max(0.0, chartH - singleLineH));
   var axisW = axisWidthForTicks(domain.ticks);
   var slotWidth = 0.0;
@@ -303,7 +395,10 @@ CartesianLayout _condensedLayoutPass({required List<String> categories, required
     slotWidth = n == 0 ? 0.0 : availableW / n;
     var widest = 0.0;
     for (final c in categories) {
-      final tp = TextPainter(text: TextSpan(text: c, style: _axisStyle), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(
+          text: TextSpan(text: c, style: _axisStyle),
+          textDirection: TextDirection.ltr)
+        ..layout();
       widest = math.max(widest, tp.width);
     }
     // Angled only when labels actually don't fit horizontally;
@@ -312,7 +407,10 @@ CartesianLayout _condensedLayoutPass({required List<String> categories, required
     const sin45 = 0.7071067811865476;
     if (variant == 'angled' && slotWidth > 0 && widest > slotWidth - 8) {
       labelInterval = math.max(1, (lineHeight / sin45 / slotWidth).ceil());
-      labelH = math.min(cap, math.max(singleLineH, ((widest + lineHeight) * sin45).ceilToDouble() + 4));
+      labelH = math.min(
+          cap,
+          math.max(
+              singleLineH, ((widest + lineHeight) * sin45).ceilToDouble() + 4));
       labelWidth = math.max(0.0, (labelH - 4) / sin45 - lineHeight);
       labelAngle = -math.pi / 4;
       lineCap = 1;
@@ -321,7 +419,8 @@ CartesianLayout _condensedLayoutPass({required List<String> categories, required
       // only every n-th label is drawn so each keeps room for a
       // few characters.
       final minWidth = math.min(widest, 40) + 8;
-      labelInterval = n == 0 ? 1 : math.min(n, math.max(1, (minWidth / slotWidth).ceil()));
+      labelInterval =
+          n == 0 ? 1 : math.min(n, math.max(1, (minWidth / slotWidth).ceil()));
       labelWidth = math.max(0.0, slotWidth * labelInterval - 8);
       labelAngle = 0.0;
       if (variant == 'multiLine') {
@@ -329,7 +428,8 @@ CartesianLayout _condensedLayoutPass({required List<String> categories, required
         var linesUsed = 1;
         for (var i = 0; i < n; i++) {
           if (i % labelInterval != 0) continue;
-          linesUsed = math.max(linesUsed, _labelLines(categories[i], labelWidth, lineCap));
+          linesUsed = math.max(
+              linesUsed, _labelLines(categories[i], labelWidth, lineCap));
         }
         labelH = math.min(math.max(linesUsed * lineHeight + 13, 30), cap);
       } else {
@@ -341,10 +441,30 @@ CartesianLayout _condensedLayoutPass({required List<String> categories, required
   }
   axisW = axisWidthForTicks(domain.ticks);
   final availableW = math.max(0.0, viewport.width - axisW);
-  return (domain: domain, axisW: axisW, slotWidth: slotWidth, contentWidth: availableW, labelH: labelH, plotH: math.max(0.0, chartH - labelH), lineCap: lineCap, needsScroll: false, condensed: true, labelAngle: labelAngle, labelInterval: labelInterval, labelWidth: labelWidth);
+  return (
+    domain: domain,
+    axisW: axisW,
+    slotWidth: slotWidth,
+    contentWidth: availableW,
+    labelH: labelH,
+    plotH: math.max(0.0, chartH - labelH),
+    lineCap: lineCap,
+    needsScroll: false,
+    condensed: true,
+    labelAngle: labelAngle,
+    labelInterval: labelInterval,
+    labelWidth: labelWidth
+  );
 }
 
-CartesianLayout _cartesianLayoutPass({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, required double buttonsH, required double base, required String variant}) {
+CartesianLayout _cartesianLayoutPass(
+    {required List<String> categories,
+    required List<List<double?>> all,
+    required bool stacked,
+    required Size viewport,
+    required double buttonsH,
+    required double base,
+    required String variant}) {
   final n = categories.length;
   final chartH = math.max(0.0, viewport.height - buttonsH);
   final mm = stacked ? stackedMinMax(all, n) : minMaxOf(all);
@@ -353,7 +473,9 @@ CartesianLayout _cartesianLayoutPass({required List<String> categories, required
   final cap = math.max(singleLineH, (chartH * 0.5).floorToDouble());
   // SingleLine labels never wrap, so the band stays one line and
   // slots widen to the full one-line width instead.
-  final lineCap = variant == 'multiLine' ? math.max(1, math.min(3, ((cap - 13) / lineHeight).floor())) : 1;
+  final lineCap = variant == 'multiLine'
+      ? math.max(1, math.min(3, ((cap - 13) / lineHeight).floor()))
+      : 1;
   // Two fixed-point iterations: the axis width depends on the
   // plot height (tick count), the plot height on the label band,
   // the band on the slot width, and the slot width on the axis
@@ -375,14 +497,25 @@ CartesianLayout _cartesianLayoutPass({required List<String> categories, required
       final ceiling = math.max(base, math.min(3 * base, availableW / 2));
       var needed = base;
       for (final label in categories.toSet()) {
-        if (_labelFits(label, needed, lineCap) || !_labelFits(label, ceiling, lineCap)) continue;
-        final oneLine = (TextPainter(text: TextSpan(text: label, style: _axisStyle), textDirection: TextDirection.ltr)..layout()).width;
-        needed = lineCap <= 1 ? oneLine : _narrowestFullWidth(label, needed, math.min(ceiling, oneLine), lineCap);
+        if (_labelFits(label, needed, lineCap) ||
+            !_labelFits(label, ceiling, lineCap)) {
+          continue;
+        }
+        final oneLine = (TextPainter(
+                text: TextSpan(text: label, style: _axisStyle),
+                textDirection: TextDirection.ltr)
+              ..layout())
+            .width;
+        needed = lineCap <= 1
+            ? oneLine
+            : _narrowestFullWidth(
+                label, needed, math.min(ceiling, oneLine), lineCap);
       }
       if (needed > base) {
         final tight = needed.ceilToDouble();
         final unscrolled = availableW / n;
-        final roomy = tight <= unscrolled ? math.min(tight + 8, unscrolled) : tight + 8;
+        final roomy =
+            tight <= unscrolled ? math.min(tight + 8, unscrolled) : tight + 8;
         slotWidth = math.min(ceiling, math.max(base, roomy));
       }
     }
@@ -403,26 +536,70 @@ CartesianLayout _cartesianLayoutPass({required List<String> categories, required
     domain = niceDomain(mm.min, mm.max, math.max(0.0, chartH - labelH));
   }
   axisW = axisWidthForTicks(domain.ticks);
-  return (domain: domain, axisW: axisW, slotWidth: slotWidth, contentWidth: contentWidth, labelH: labelH, plotH: math.max(0.0, chartH - labelH), lineCap: lineCap, needsScroll: needsScroll, condensed: false, labelAngle: 0.0, labelInterval: 1, labelWidth: slotWidth);
+  return (
+    domain: domain,
+    axisW: axisW,
+    slotWidth: slotWidth,
+    contentWidth: contentWidth,
+    labelH: labelH,
+    plotH: math.max(0.0, chartH - labelH),
+    lineCap: lineCap,
+    needsScroll: needsScroll,
+    condensed: false,
+    labelAngle: 0.0,
+    labelInterval: 1,
+    labelWidth: slotWidth
+  );
 }
 
 /// Scroll geometry for a horizontal bar chart: rows scroll
 /// vertically, the value axis strip stays fixed at the bottom.
-typedef HBarLayout = ({YDomain domain, double labelArea, double barX, double barW, double rowH, double contentH, double stripH, bool needsScroll});
+typedef HBarLayout = ({
+  YDomain domain,
+  double labelArea,
+  double barX,
+  double barW,
+  double rowH,
+  double contentH,
+  double stripH,
+  bool needsScroll
+});
 
-HBarLayout hbarLayout({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport}) {
-  var layout = _hbarLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, buttonsH: 0);
+HBarLayout hbarLayout(
+    {required List<String> categories,
+    required List<List<double?>> all,
+    required bool stacked,
+    required Size viewport}) {
+  var layout = _hbarLayoutPass(
+      categories: categories,
+      all: all,
+      stacked: stacked,
+      viewport: viewport,
+      buttonsH: 0);
   if (layout.needsScroll) {
-    layout = _hbarLayoutPass(categories: categories, all: all, stacked: stacked, viewport: viewport, buttonsH: 36);
+    layout = _hbarLayoutPass(
+        categories: categories,
+        all: all,
+        stacked: stacked,
+        viewport: viewport,
+        buttonsH: 36);
   }
   return layout;
 }
 
-HBarLayout _hbarLayoutPass({required List<String> categories, required List<List<double?>> all, required bool stacked, required Size viewport, required double buttonsH}) {
+HBarLayout _hbarLayoutPass(
+    {required List<String> categories,
+    required List<List<double?>> all,
+    required bool stacked,
+    required Size viewport,
+    required double buttonsH}) {
   final n = categories.length;
   var labelW = 0.0;
   for (final c in categories) {
-    final tp = TextPainter(text: TextSpan(text: c, style: _axisStyle), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(
+        text: TextSpan(text: c, style: _axisStyle),
+        textDirection: TextDirection.ltr)
+      ..layout();
     labelW = math.max(labelW, tp.width);
   }
   // Never negative: a negative maxWidth makes TextPainter.layout
@@ -437,5 +614,14 @@ HBarLayout _hbarLayoutPass({required List<String> categories, required List<List
   // Rows never shrink below 36px; past that the list scrolls.
   final rowH = n == 0 ? 0.0 : math.max(scrollH / n, 36.0);
   final contentH = n * rowH;
-  return (domain: domain, labelArea: labelArea, barX: barX, barW: barW, rowH: rowH, contentH: contentH, stripH: stripH, needsScroll: contentH > scrollH);
+  return (
+    domain: domain,
+    labelArea: labelArea,
+    barX: barX,
+    barW: barW,
+    rowH: rowH,
+    contentH: contentH,
+    stripH: stripH,
+    needsScroll: contentH > scrollH
+  );
 }

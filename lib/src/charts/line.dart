@@ -3,7 +3,18 @@ part of 'charts.dart';
 // ---------------- Line / area ----------------
 
 class _LinePlotPainter extends CustomPainter {
-  _LinePlotPainter({required this.categories, required this.all, required this.palette, required this.area, required this.curved, required this.step, required this.layout, this.hidden = const {}, this.hoverPos, this.showDots = false, this.colors = const ChartColors()});
+  _LinePlotPainter(
+      {required this.categories,
+      required this.all,
+      required this.palette,
+      required this.area,
+      required this.curved,
+      required this.step,
+      required this.layout,
+      this.hidden = const {},
+      this.hoverPos,
+      this.showDots = false,
+      this.colors = const ChartColors()});
   final List<String> categories;
   final List<List<double?>> all;
   final List<Color> palette;
@@ -73,7 +84,13 @@ class _LinePlotPainter extends CustomPainter {
             final p1 = pts[i];
             final p2 = pts[i + 1];
             final p3 = i + 2 < pts.length ? pts[i + 2] : pts[i + 1];
-            path.cubicTo(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6, p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6, p2.dx, p2.dy);
+            path.cubicTo(
+                p1.dx + (p2.dx - p0.dx) / 6,
+                p1.dy + (p2.dy - p0.dy) / 6,
+                p2.dx - (p3.dx - p1.dx) / 6,
+                p2.dy - (p3.dy - p1.dy) / 6,
+                p2.dx,
+                p2.dy);
           }
         } else if (step) {
           for (var i = 1; i < pts.length; i++) {
@@ -94,10 +111,12 @@ class _LinePlotPainter extends CustomPainter {
             ..close();
           canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.2));
         }
-        canvas.drawPath(path, Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2);
         ci = end;
       }
       // Dots: every present point with showDots, else only lone
@@ -107,7 +126,8 @@ class _LinePlotPainter extends CustomPainter {
       final dotPaint = Paint()..color = color;
       for (var i = 0; i < vals.length; i++) {
         if (vals[i] == null) continue;
-        final lone = (i == 0 || vals[i - 1] == null) && (i == vals.length - 1 || vals[i + 1] == null);
+        final lone = (i == 0 || vals[i - 1] == null) &&
+            (i == vals.length - 1 || vals[i + 1] == null);
         if (showDots || lone) {
           canvas.drawCircle(pt(i), 3, dotPaint);
         }
@@ -129,7 +149,9 @@ class _LinePlotPainter extends CustomPainter {
     }
     for (var ci = 0; ci < n; ci++) {
       if (ci % layout.labelInterval != 0) continue;
-      _paintCategoryLabel(canvas, layout, categories[ci], ci * layout.slotWidth + layout.slotWidth / 2, plotH, colors: colors);
+      _paintCategoryLabel(canvas, layout, categories[ci],
+          ci * layout.slotWidth + layout.slotWidth / 2, plotH,
+          colors: colors);
     }
   }
 

@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openui_lang/openui_lang.dart';
 
 void main() {
-  testWidgets('MarkDownRenderer uses flutter_markdown_plus for full Markdown', (tester) async {
+  testWidgets('MarkDownRenderer uses flutter_markdown_plus for full Markdown',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

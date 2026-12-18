@@ -15,33 +15,51 @@ void main() {
   List<String> propNames(String component) =>
       library.byName[component]!.props.map((p) => p.name).toList();
 
-  List<String> requiredNames(String component) => library
-      .byName[component]!
-      .props
-      .where((p) => p.required)
-      .map((p) => p.name)
-      .toList();
+  List<String> requiredNames(String component) =>
+      library.byName[component]!.props
+          .where((p) => p.required)
+          .map((p) => p.name)
+          .toList();
 
   test('Batch C defs follow React schema order and requiredness', () {
     expect(propNames('Form'), ['name', 'buttons', 'fields']);
     expect(propNames('FormControl'), ['label', 'input', 'hint']);
     expect(propNames('Label'), ['text']);
-    expect(propNames('Input'), ['name', 'placeholder', 'type', 'rules', 'value']);
-    expect(propNames('TextArea'), ['name', 'placeholder', 'rows', 'rules', 'value']);
-    expect(propNames('Select'), ['name', 'items', 'placeholder', 'rules', 'value', 'size']);
+    expect(
+        propNames('Input'), ['name', 'placeholder', 'type', 'rules', 'value']);
+    expect(propNames('TextArea'),
+        ['name', 'placeholder', 'rows', 'rules', 'value']);
+    expect(propNames('Select'),
+        ['name', 'items', 'placeholder', 'rules', 'value', 'size']);
     expect(propNames('SelectItem'), ['value', 'label']);
     expect(propNames('DatePicker'), ['name', 'mode', 'rules', 'value']);
-    expect(propNames('Slider'), ['name', 'variant', 'min', 'max', 'step', 'defaultValue', 'label', 'rules', 'value']);
+    expect(propNames('Slider'), [
+      'name',
+      'variant',
+      'min',
+      'max',
+      'step',
+      'defaultValue',
+      'label',
+      'rules',
+      'value'
+    ]);
     expect(propNames('CheckBoxGroup'), ['name', 'items', 'rules', 'value']);
-    expect(propNames('CheckBoxItem'), ['label', 'description', 'name', 'defaultChecked']);
-    expect(propNames('RadioGroup'), ['name', 'items', 'defaultValue', 'rules', 'value']);
+    expect(propNames('CheckBoxItem'),
+        ['label', 'description', 'name', 'defaultChecked']);
+    expect(propNames('RadioGroup'),
+        ['name', 'items', 'defaultValue', 'rules', 'value']);
     expect(propNames('RadioItem'), ['label', 'description', 'value']);
     expect(propNames('SwitchGroup'), ['name', 'items', 'variant', 'value']);
-    expect(propNames('SwitchItem'), ['label', 'description', 'name', 'defaultChecked']);
-    expect(propNames('Chips'), ['name', 'type', 'items', 'rules', 'defaultValue']);
+    expect(propNames('SwitchItem'),
+        ['label', 'description', 'name', 'defaultChecked']);
+    expect(
+        propNames('Chips'), ['name', 'type', 'items', 'rules', 'defaultValue']);
     expect(propNames('ChipItem'), ['value', 'label', 'icon', 'disabled']);
-    expect(propNames('OptionCards'), ['name', 'type', 'items', 'rules', 'defaultValue']);
-    expect(propNames('OptionCard'), ['value', 'title', 'subtitle', 'topContent', 'disabled']);
+    expect(propNames('OptionCards'),
+        ['name', 'type', 'items', 'rules', 'defaultValue']);
+    expect(propNames('OptionCard'),
+        ['value', 'title', 'subtitle', 'topContent', 'disabled']);
 
     expect(requiredNames('Form'), ['name', 'buttons']);
     expect(requiredNames('FormControl'), ['label', 'input']);
@@ -82,7 +100,9 @@ fc = FormControl("Name", Input("name"))
     expect(form.nodesOf('fields').single.component, 'FormControl');
   });
 
-  testWidgets('Form renders fields then buttons; FormControl renders label, input, hint', (tester) async {
+  testWidgets(
+      'Form renders fields then buttons; FormControl renders label, input, hint',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -104,7 +124,8 @@ fc2 = FormControl("City", Input("city"))
     expect(find.text('Send'), findsOneWidget);
   });
 
-  testWidgets('rules.required renders a marker on the FormControl label', (tester) async {
+  testWidgets('rules.required renders a marker on the FormControl label',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -124,7 +145,8 @@ fc2 = FormControl("Nick", Input("nick"))
     expect(find.text('Nick'), findsOneWidget);
   });
 
-  testWidgets('typing into Input and TextArea writes state under name', (tester) async {
+  testWidgets('typing into Input and TextArea writes state under name',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -169,7 +191,8 @@ area = TextArea("note", null, 3)
     expect(editable.obscureText, isTrue);
   });
 
-  testWidgets('Select shows placeholder and writes the item value under name', (tester) async {
+  testWidgets('Select shows placeholder and writes the item value under name',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -193,7 +216,8 @@ root = Select("city", [SelectItem("beijing", "Beijing"), SelectItem("shanghai", 
     expect(state['city'], 'shanghai');
   });
 
-  testWidgets('DatePicker renders placeholder and picks a date into state', (tester) async {
+  testWidgets('DatePicker renders placeholder and picks a date into state',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -213,18 +237,21 @@ root = Select("city", [SelectItem("beijing", "Beijing"), SelectItem("shanghai", 
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     final now = DateTime.now();
-    final iso = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final iso =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     expect(state['date'], iso);
   });
 
-  testWidgets('Slider shows array value and writes back a one-element array', (tester) async {
+  testWidgets('Slider shows array value and writes back a one-element array',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
           child: OpenUIRenderer(
             library: library,
-            response: 'root = Slider("vol", "continuous", 0, 100, null, null, "Volume", null, [50])',
+            response:
+                'root = Slider("vol", "continuous", 0, 100, null, null, "Volume", null, [50])',
             onStateUpdate: (s) => state = s,
           ),
         ),
@@ -240,7 +267,9 @@ root = Select("city", [SelectItem("beijing", "Beijing"), SelectItem("shanghai", 
     expect((written.first as num).toDouble(), 100.0);
   });
 
-  testWidgets('Slider with a non-numeric state value renders instead of crashing', (tester) async {
+  testWidgets(
+      'Slider with a non-numeric state value renders instead of crashing',
+      (tester) async {
     // Regression: the slider value goes through _numbers, whose
     // `as num?` cast threw on String elements.
     await tester.pumpWidget(
@@ -248,7 +277,8 @@ root = Select("city", [SelectItem("beijing", "Beijing"), SelectItem("shanghai", 
         home: SingleChildScrollView(
           child: OpenUIRenderer(
             library: library,
-            response: 'root = Slider("vol", "continuous", 0, 100, null, null, "Volume", null, [50])',
+            response:
+                'root = Slider("vol", "continuous", 0, 100, null, null, "Volume", null, [50])',
             initialState: const {
               'vol': ['x'],
             },
@@ -260,7 +290,9 @@ root = Select("city", [SelectItem("beijing", "Beijing"), SelectItem("shanghai", 
     expect(find.byType(Slider), findsOneWidget);
   });
 
-  testWidgets('CheckBoxGroup writes a name-to-boolean record; SwitchGroup renders standalone', (tester) async {
+  testWidgets(
+      'CheckBoxGroup writes a name-to-boolean record; SwitchGroup renders standalone',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -288,7 +320,9 @@ sw = SwitchGroup("toggles", [SwitchItem("Alerts", "Push alerts", "alerts", true)
     expect(state['toggles'], {'alerts': false});
   });
 
-  testWidgets('RadioGroup writes the selected value; OptionCards single and multiple write values', (tester) async {
+  testWidgets(
+      'RadioGroup writes the selected value; OptionCards single and multiple write values',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -321,7 +355,9 @@ multi = OptionCards("adds", "multiple", [OptionCard("a1", "Add one"), OptionCard
     expect(state['adds'], ['a1', 'a2']);
   });
 
-  testWidgets('Chips single writes a string, multiple writes a list; disabled chip does nothing', (tester) async {
+  testWidgets(
+      'Chips single writes a string, multiple writes a list; disabled chip does nothing',
+      (tester) async {
     var state = <String, Object?>{};
     await tester.pumpWidget(
       MaterialApp(
@@ -350,7 +386,8 @@ many = Chips("tags", "multiple", [ChipItem("a", "A"), ChipItem("b", "B", null, t
     expect(state['tags'], ['a']);
   });
 
-  testWidgets('OptionCard renders title, subtitle and topContent node', (tester) async {
+  testWidgets('OptionCard renders title, subtitle and topContent node',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -373,27 +410,34 @@ root = OptionCards("plan", "single", [OptionCard("pro", "Pro", "Paid tier", Icon
     // React's FormControl input union is Input, TextArea, Select,
     // DatePicker, Slider, CheckBoxGroup, RadioGroup, Chips,
     // OptionCards — SwitchGroup is not a member, so the node drops.
-    final r = parseOpenUI('root = FormControl("Toggles", SwitchGroup("toggles", [SwitchItem("Alerts", null, "alerts")]))', library);
+    final r = parseOpenUI(
+        'root = FormControl("Toggles", SwitchGroup("toggles", [SwitchItem("Alerts", null, "alerts")]))',
+        library);
     expect(r.root, isNull);
     expect(r.errors.map((e) => e.code), contains('type-mismatch'));
-    final ok = parseOpenUI('root = FormControl("City", Input("city"))', library);
+    final ok =
+        parseOpenUI('root = FormControl("City", Input("city"))', library);
     expect(ok.errors, isEmpty);
     expect(ok.root, isNotNull);
   });
 
-  test('old form programs fail with the mapper behaviour they actually hit', () {
+  test('old form programs fail with the mapper behaviour they actually hit',
+      () {
     // Positional mapping binds the old list argument to the new
     // string `name` prop: type-mismatch, and the node is dropped.
     final oldForm = parseOpenUI('root = Form([Input("name")])', library);
     expect(oldForm.errors.map((e) => e.code), contains('type-mismatch'));
-    final oldControl = parseOpenUI('root = FormControl("姓名", [Input("name")], "提示")', library);
+    final oldControl =
+        parseOpenUI('root = FormControl("姓名", [Input("name")], "提示")', library);
     expect(oldControl.errors.map((e) => e.code), contains('type-mismatch'));
-    final oldSelect = parseOpenUI('root = Select([SelectItem("a", "a")])', library);
+    final oldSelect =
+        parseOpenUI('root = Select([SelectItem("a", "a")])', library);
     expect(oldSelect.errors.map((e) => e.code), contains('type-mismatch'));
     // Missing a required prop, and too many positional args.
     final missing = parseOpenUI('root = Input()', library);
     expect(missing.errors.map((e) => e.code), contains('missing-required'));
-    final excess = parseOpenUI('root = Input("a", null, null, null, null, "extra")', library);
+    final excess = parseOpenUI(
+        'root = Input("a", null, null, null, null, "extra")', library);
     expect(excess.errors.map((e) => e.code), contains('excess-args'));
     // Slider without its required variant/min/max.
     final slider = parseOpenUI('root = Slider("vol")', library);

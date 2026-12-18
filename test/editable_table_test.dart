@@ -35,7 +35,8 @@ t = EditableTable("staff", [{"type": "text", "key": "name", "header": "姓名"},
     expect(find.text('Save Changes'), findsOneWidget);
   });
 
-  testWidgets('select column edits and number cell parses to num on Save', (tester) async {
+  testWidgets('select column edits and number cell parses to num on Save',
+      (tester) async {
     final states = <Map<String, Object?>>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -58,12 +59,18 @@ t = EditableTable("staff", [{"type": "select", "key": "role", "header": "角色"
     await tester.pump();
     await tester.tap(find.text('Save Changes'));
     await tester.pump();
-    expect(states.last['staff'], equals([
-      {'id': 'r1', 'values': ['admin', 42]},
-    ]));
+    expect(
+        states.last['staff'],
+        equals([
+          {
+            'id': 'r1',
+            'values': ['admin', 42]
+          },
+        ]));
   });
 
-  testWidgets('date-single cell opens a picker and Save writes the picked date', (tester) async {
+  testWidgets('date-single cell opens a picker and Save writes the picked date',
+      (tester) async {
     final states = <Map<String, Object?>>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -85,12 +92,18 @@ t = EditableTable("staff", [{"type": "date-single", "key": "day", "header": "日
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save Changes'));
     await tester.pump();
-    expect(states.last['staff'], equals([
-      {'id': 'r1', 'values': ['2026-01-15']},
-    ]));
+    expect(
+        states.last['staff'],
+        equals([
+          {
+            'id': 'r1',
+            'values': ['2026-01-15']
+          },
+        ]));
   });
 
-  testWidgets('empty EditableTable renders Save Changes without crashing', (tester) async {
+  testWidgets('empty EditableTable renders Save Changes without crashing',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(

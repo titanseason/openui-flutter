@@ -21,7 +21,8 @@ Future<void> _pump(tester, String response, {double? viewportWidth}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: SingleChildScrollView(
-        child: OpenUIRenderer(library: openUIStandardLibrary(), response: response),
+        child: OpenUIRenderer(
+            library: openUIStandardLibrary(), response: response),
       ),
     ),
   );
@@ -29,28 +30,48 @@ Future<void> _pump(tester, String response, {double? viewportWidth}) async {
 }
 
 void main() {
-  testWidgets('Icon category falls back when the name misses; kebab names resolve', (tester) async {
-    await _pump(tester, 'root = Stack([Icon("no-such-icon", "finance"), Icon("arrow-right"), Icon("search")])\n');
-    expect(find.byWidgetPredicate((w) => w is Icon && w.icon == Icons.attach_money), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is Icon && w.icon == Icons.arrow_forward), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is Icon && w.icon == Icons.search), findsOneWidget);
+  testWidgets(
+      'Icon category falls back when the name misses; kebab names resolve',
+      (tester) async {
+    await _pump(tester,
+        'root = Stack([Icon("no-such-icon", "finance"), Icon("arrow-right"), Icon("search")])\n');
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is Icon && w.icon == Icons.attach_money),
+        findsOneWidget);
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is Icon && w.icon == Icons.arrow_forward),
+        findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Icon && w.icon == Icons.search),
+        findsOneWidget);
   });
 
-  testWidgets('decorative Separator is excluded from semantics', (tester) async {
-    await _pump(tester, 'root = Stack([Separator("horizontal", true), Separator()])\n');
+  testWidgets('decorative Separator is excluded from semantics',
+      (tester) async {
+    await _pump(
+        tester, 'root = Stack([Separator("horizontal", true), Separator()])\n');
     final dividers = find.byType(Divider);
     expect(dividers, findsNWidgets(2));
-    expect(find.ancestor(of: dividers.first, matching: find.byType(ExcludeSemantics)), findsOneWidget);
-    expect(find.ancestor(of: dividers.at(1), matching: find.byType(ExcludeSemantics)), findsNothing);
+    expect(
+        find.ancestor(
+            of: dividers.first, matching: find.byType(ExcludeSemantics)),
+        findsOneWidget);
+    expect(
+        find.ancestor(
+            of: dividers.at(1), matching: find.byType(ExcludeSemantics)),
+        findsNothing);
   });
 
-  testWidgets('EntityList rightVariant number uses tabular figures', (tester) async {
+  testWidgets('EntityList rightVariant number uses tabular figures',
+      (tester) async {
     await _pump(
       tester,
       'root = EntityList([{"left": "A", "right": "100", "rightVariant": "number"}, {"left": "B", "right": "text"}])\n',
     );
     bool tabular(Widget w) =>
-        w is Text && (w.style?.fontFeatures ?? const []).any((f) => f.feature == 'tnum');
+        w is Text &&
+        (w.style?.fontFeatures ?? const []).any((f) => f.feature == 'tnum');
     expect(find.byWidgetPredicate(tabular), findsOneWidget);
   });
 
@@ -59,10 +80,13 @@ void main() {
       tester,
       'root = ScatterChart([ScatterSeries("s", [Point(1, 2, 1), Point(3, 4, 100), Point(5, 6)])])\n',
     );
-    final chart = tester.widget<ScatterChartWidget>(find.byType(ScatterChartWidget));
-    final radii = computeScatterLayout(chart.series).dots.map((d) => d.radius).toList();
+    final chart =
+        tester.widget<ScatterChartWidget>(find.byType(ScatterChartWidget));
+    final radii =
+        computeScatterLayout(chart.series).dots.map((d) => d.radius).toList();
     expect(radii.length, 3);
-    expect(radii[0] < radii[1], isTrue, reason: 'z=100 bubble is bigger than z=1');
+    expect(radii[0] < radii[1], isTrue,
+        reason: 'z=100 bubble is bigger than z=1');
     expect(radii[2], 6, reason: 'no z keeps the default radius');
   });
 
@@ -72,22 +96,26 @@ void main() {
       'root = VisualCardBlock([VisualCardItem(BoldText("text", "体"), null, "https://example.com/bg.png", Tag("标"), "背景说明"), VisualCardItem(BoldText("text", "体二"), null, null, Tag("标二"))])\n',
     );
     expect(
-      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '背景说明'),
+      find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == '背景说明'),
       findsOneWidget,
     );
   });
 
   testWidgets('Select without placeholder shows Select...', (tester) async {
-    await _pump(tester, 'root = Stack([Select("x", [SelectItem("a", "A")])])\n');
+    await _pump(
+        tester, 'root = Stack([Select("x", [SelectItem("a", "A")])])\n');
     expect(find.text('Select...'), findsOneWidget);
   });
 
-  testWidgets('card-block responsive breakpoints and non-responsive rows', (tester) async {
+  testWidgets('card-block responsive breakpoints and non-responsive rows',
+      (tester) async {
     const program =
         'root = SnippetCardBlock([SnippetCardItem(null, Text("text", "一")), SnippetCardItem(null, Text("text", "二")), SnippetCardItem(null, Text("text", "三")), SnippetCardItem(null, Text("text", "四"))])\n';
     // 300 wide: 1 column Wrap.
     await _pump(tester, program, viewportWidth: 300);
-    expect(find.byWidgetPredicate((w) => w is Wrap && w.spacing == 12), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Wrap && w.spacing == 12),
+        findsOneWidget);
     // 800 wide: rows (3 + 1 would be lonely, so React balances 2 + 2).
     await _pump(tester, program, viewportWidth: 800);
     expect(find.byWidgetPredicate((w) => w is Row), findsNWidgets(2));
@@ -98,6 +126,7 @@ void main() {
       viewportWidth: 500,
     );
     expect(find.byWidgetPredicate((w) => w is Row), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is Wrap && w.spacing == 12), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is Wrap && w.spacing == 12),
+        findsNothing);
   });
 }

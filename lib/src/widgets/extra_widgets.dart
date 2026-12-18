@@ -171,7 +171,12 @@ IconData? _iconByCategory(String? category) {
 // ---------------- Option groups ----------------
 
 class MultiSelectGroupWidget extends StatefulWidget {
-  const MultiSelectGroupWidget({required this.items, required this.stateKey, required this.stateValue, required this.onChanged, this.enabled = true});
+  const MultiSelectGroupWidget(
+      {required this.items,
+      required this.stateKey,
+      required this.stateValue,
+      required this.onChanged,
+      this.enabled = true});
   final List<ElementNode> items;
   final String? stateKey;
   // Record of item name to boolean (React's CheckBoxGroup value
@@ -192,7 +197,9 @@ class _MultiSelectGroupWidgetState extends State<MultiSelectGroupWidget> {
       final record = widget.stateValue as Map;
       if (record.containsKey(name)) return record[name] == true;
     }
-    if (widget.stateKey == null && _local.containsKey(name)) return _local[name]!;
+    if (widget.stateKey == null && _local.containsKey(name)) {
+      return _local[name]!;
+    }
     return item.props['defaultChecked'] == true;
   }
 
@@ -203,7 +210,9 @@ class _MultiSelectGroupWidgetState extends State<MultiSelectGroupWidget> {
         for (final item in widget.items)
           CheckboxListTile(
             title: Text(item.stringOf('label')),
-            subtitle: item.props['description'] is String ? Text(item.stringOf('description')) : null,
+            subtitle: item.props['description'] is String
+                ? Text(item.stringOf('description'))
+                : null,
             value: _checked(item),
             onChanged: widget.enabled
                 ? (v) {
@@ -230,7 +239,15 @@ class _MultiSelectGroupWidgetState extends State<MultiSelectGroupWidget> {
 }
 
 class SingleSelectGroupWidget extends StatefulWidget {
-  const SingleSelectGroupWidget({required this.items, required this.stateKey, required this.stateValue, required this.onChanged, this.enabled = true, this.asCards = false, this.multi = false, this.buildNode});
+  const SingleSelectGroupWidget(
+      {required this.items,
+      required this.stateKey,
+      required this.stateValue,
+      required this.onChanged,
+      this.enabled = true,
+      this.asCards = false,
+      this.multi = false,
+      this.buildNode});
   final List<ElementNode> items;
   final String? stateKey;
   // Single: the selected value string (or the group's defaultValue
@@ -245,7 +262,8 @@ class SingleSelectGroupWidget extends StatefulWidget {
   // content (RadioGroup items never carry one).
   final Widget Function(ElementNode)? buildNode;
   @override
-  State<SingleSelectGroupWidget> createState() => _SingleSelectGroupWidgetState();
+  State<SingleSelectGroupWidget> createState() =>
+      _SingleSelectGroupWidgetState();
 }
 
 class _SingleSelectGroupWidgetState extends State<SingleSelectGroupWidget> {
@@ -292,7 +310,9 @@ class _SingleSelectGroupWidgetState extends State<SingleSelectGroupWidget> {
   @override
   Widget build(BuildContext context) {
     final selected = widget.stateValue ?? (widget.multi ? _localSet : _local);
-    bool isSelected(Object? value) => widget.multi ? _selectedSet(selected).contains(value) : selected == value;
+    bool isSelected(Object? value) => widget.multi
+        ? _selectedSet(selected).contains(value)
+        : selected == value;
     if (widget.asCards) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -305,24 +325,34 @@ class _SingleSelectGroupWidgetState extends State<SingleSelectGroupWidget> {
               final top = item.nodeOf('topContent');
               // OptionCard title/subtitle; a RadioItem never reaches
               // this branch, so the label fallback is defensive only.
-              final title = item.props['title'] is String ? item.stringOf('title') : item.stringOf('label');
-              final subtitle = item.props['subtitle'] is String ? item.stringOf('subtitle') : (item.props['description'] is String ? item.stringOf('description') : null);
+              final title = item.props['title'] is String
+                  ? item.stringOf('title')
+                  : item.stringOf('label');
+              final subtitle = item.props['subtitle'] is String
+                  ? item.stringOf('subtitle')
+                  : (item.props['description'] is String
+                      ? item.stringOf('description')
+                      : null);
               return Card(
                 color: selectedCard ? Colors.blue.shade50 : null,
                 shape: RoundedRectangleBorder(
-                  side: BorderSide(color: selectedCard ? Colors.blue : Colors.grey.shade300),
+                  side: BorderSide(
+                      color: selectedCard ? Colors.blue : Colors.grey.shade300),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: ListTile(
                   title: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (top != null && widget.buildNode != null) widget.buildNode!(top),
+                      if (top != null && widget.buildNode != null)
+                        widget.buildNode!(top),
                       Text(title),
                     ],
                   ),
                   subtitle: subtitle != null ? Text(subtitle) : null,
-                  onTap: (widget.enabled && !disabled) ? () => _select(value) : null,
+                  onTap: (widget.enabled && !disabled)
+                      ? () => _select(value)
+                      : null,
                 ),
               );
             }),
@@ -345,7 +375,9 @@ class _SingleSelectGroupWidgetState extends State<SingleSelectGroupWidget> {
               ListTile(
                 leading: Radio<Object?>(value: item.props['value']),
                 title: Text(item.stringOf('label')),
-                subtitle: item.props['description'] is String ? Text(item.stringOf('description')) : null,
+                subtitle: item.props['description'] is String
+                    ? Text(item.stringOf('description'))
+                    : null,
                 onTap: () => _select(item.props['value']),
               ),
           ],
@@ -356,7 +388,13 @@ class _SingleSelectGroupWidgetState extends State<SingleSelectGroupWidget> {
 }
 
 class SwitchGroupWidget extends StatefulWidget {
-  const SwitchGroupWidget({required this.items, required this.stateKey, required this.stateValue, this.variant = 'clear', required this.onChanged, this.enabled = true});
+  const SwitchGroupWidget(
+      {required this.items,
+      required this.stateKey,
+      required this.stateValue,
+      this.variant = 'clear',
+      required this.onChanged,
+      this.enabled = true});
   final List<ElementNode> items;
   final String? stateKey;
   // Record of item name to boolean (React's SwitchGroup value shape);
@@ -380,7 +418,9 @@ class _SwitchGroupWidgetState extends State<SwitchGroupWidget> {
       final record = widget.stateValue as Map;
       if (record.containsKey(name)) return record[name] == true;
     }
-    if (widget.stateKey == null && _local.containsKey(name)) return _local[name]!;
+    if (widget.stateKey == null && _local.containsKey(name)) {
+      return _local[name]!;
+    }
     return item.props['defaultChecked'] == true;
   }
 
@@ -388,8 +428,11 @@ class _SwitchGroupWidgetState extends State<SwitchGroupWidget> {
   Widget build(BuildContext context) {
     Widget tile(ElementNode item) {
       final t = SwitchListTile(
-        title: item.props['label'] is String ? Text(item.stringOf('label')) : null,
-        subtitle: item.props['description'] is String ? Text(item.stringOf('description')) : null,
+        title:
+            item.props['label'] is String ? Text(item.stringOf('label')) : null,
+        subtitle: item.props['description'] is String
+            ? Text(item.stringOf('description'))
+            : null,
         value: _checked(item),
         onChanged: widget.enabled
             ? (v) {
@@ -414,7 +457,8 @@ class _SwitchGroupWidgetState extends State<SwitchGroupWidget> {
       return t;
     }
 
-    final column = Column(children: [for (final item in widget.items) tile(item)]);
+    final column =
+        Column(children: [for (final item in widget.items) tile(item)]);
     if (widget.variant == 'sunk') {
       return Container(color: Colors.grey.shade100, child: column);
     }
@@ -433,7 +477,11 @@ DateTime _clampDate(DateTime date, DateTime first, DateTime last) {
 }
 
 class DatePickerField extends StatelessWidget {
-  const DatePickerField({required this.stateKey, required this.value, required this.onChanged, this.enabled = true});
+  const DatePickerField(
+      {required this.stateKey,
+      required this.value,
+      required this.onChanged,
+      this.enabled = true});
   final String? stateKey;
   final String? value;
   final void Function(String?, Object?) onChanged;
@@ -452,10 +500,17 @@ class DatePickerField extends StatelessWidget {
                     // clamp it into range: showDatePicker asserts
                     // initialDate is within firstDate..lastDate).
                     final parsed = DateTime.tryParse(value ?? '');
-                    final initial = parsed == null ? DateTime.now() : _clampDate(parsed, DateTime(1900), DateTime(2100));
-                    final picked = await showDatePicker(context: context, initialDate: initial, firstDate: DateTime(1900), lastDate: DateTime(2100));
+                    final initial = parsed == null
+                        ? DateTime.now()
+                        : _clampDate(parsed, DateTime(1900), DateTime(2100));
+                    final picked = await showDatePicker(
+                        context: context,
+                        initialDate: initial,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(2100));
                     if (picked != null) {
-                      final iso = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                      final iso =
+                          '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
                       onChanged(stateKey, iso);
                     }
                   }
@@ -472,7 +527,11 @@ class DatePickerField extends StatelessWidget {
 /// yyyy-MM-dd strings, mirroring React's DateRange {from, to} shape.
 /// Displays "from → to", either side alone, or "Not selected" when empty.
 class DateRangeField extends StatelessWidget {
-  const DateRangeField({required this.stateKey, required this.value, required this.onChanged, this.enabled = true});
+  const DateRangeField(
+      {required this.stateKey,
+      required this.value,
+      required this.onChanged,
+      this.enabled = true});
   final String? stateKey;
   final Map? value;
   final void Function(String?, Object?) onChanged;
@@ -487,7 +546,8 @@ class DateRangeField extends StatelessWidget {
       (null, String t) => '? → $t',
       _ => '未选择',
     };
-    String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    String iso(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -499,17 +559,27 @@ class DateRangeField extends StatelessWidget {
                     // Open on the current range when both ends parse
                     // (clamped into range, and only when start is not
                     // after end: showDateRangePicker asserts both).
-                    final fromParsed = from == null ? null : DateTime.tryParse(from);
+                    final fromParsed =
+                        from == null ? null : DateTime.tryParse(from);
                     final toParsed = to == null ? null : DateTime.tryParse(to);
                     DateTimeRange? initialRange;
                     if (fromParsed != null && toParsed != null) {
-                      final start = _clampDate(fromParsed, DateTime(1900), DateTime(2100));
-                      final end = _clampDate(toParsed, DateTime(1900), DateTime(2100));
-                      if (!start.isAfter(end)) initialRange = DateTimeRange(start: start, end: end);
+                      final start = _clampDate(
+                          fromParsed, DateTime(1900), DateTime(2100));
+                      final end =
+                          _clampDate(toParsed, DateTime(1900), DateTime(2100));
+                      if (!start.isAfter(end)) {
+                        initialRange = DateTimeRange(start: start, end: end);
+                      }
                     }
-                    final picked = await showDateRangePicker(context: context, initialDateRange: initialRange, firstDate: DateTime(1900), lastDate: DateTime(2100));
+                    final picked = await showDateRangePicker(
+                        context: context,
+                        initialDateRange: initialRange,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(2100));
                     if (picked != null) {
-                      onChanged(stateKey, {'from': iso(picked.start), 'to': iso(picked.end)});
+                      onChanged(stateKey,
+                          {'from': iso(picked.start), 'to': iso(picked.end)});
                     }
                   }
                 : null,
@@ -522,7 +592,15 @@ class DateRangeField extends StatelessWidget {
 }
 
 class SliderField extends StatelessWidget {
-  const SliderField({required this.label, required this.stateKey, required this.value, required this.min, required this.max, this.divisions, required this.onChanged, this.enabled = true});
+  const SliderField(
+      {required this.label,
+      required this.stateKey,
+      required this.value,
+      required this.min,
+      required this.max,
+      this.divisions,
+      required this.onChanged,
+      this.enabled = true});
   final String? label;
   final String? stateKey;
   final double value;
@@ -543,7 +621,9 @@ class SliderField extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label != null ? '$label: ${value.toStringAsFixed(0)}' : value.toStringAsFixed(0)),
+          Text(label != null
+              ? '$label: ${value.toStringAsFixed(0)}'
+              : value.toStringAsFixed(0)),
           Slider(
             value: value.clamp(lo, hi),
             min: lo,

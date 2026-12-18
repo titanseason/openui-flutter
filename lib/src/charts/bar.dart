@@ -6,7 +6,10 @@ part of 'charts.dart';
 /// right-aligned tick labels. The gridlines live in the plot
 /// painter (they scroll with the content).
 class _YAxisPainter extends CustomPainter {
-  _YAxisPainter({required this.domain, required this.plotH, this.colors = const ChartColors()});
+  _YAxisPainter(
+      {required this.domain,
+      required this.plotH,
+      this.colors = const ChartColors()});
   final YDomain domain;
   final double plotH;
   final ChartColors colors;
@@ -20,7 +23,15 @@ class _YAxisPainter extends CustomPainter {
 }
 
 class _BarPlotPainter extends CustomPainter {
-  _BarPlotPainter({required this.categories, required this.all, required this.palette, required this.stacked, required this.layout, this.hidden = const {}, this.hoverPos, this.colors = const ChartColors()});
+  _BarPlotPainter(
+      {required this.categories,
+      required this.all,
+      required this.palette,
+      required this.stacked,
+      required this.layout,
+      this.hidden = const {},
+      this.hoverPos,
+      this.colors = const ChartColors()});
   final List<String> categories;
   final List<List<double?>> all;
   final List<Color> palette;
@@ -55,7 +66,8 @@ class _BarPlotPainter extends CustomPainter {
       // the whole slot, under the bars.
       final hp = hoverPos;
       if (hp != null && _categoryAtX(hp.dx, 0, layout.contentWidth, n) == ci) {
-        canvas.drawRect(Rect.fromLTWH(x0, 0, slot, plotH), Paint()..color = Colors.grey.withValues(alpha: 0.1));
+        canvas.drawRect(Rect.fromLTWH(x0, 0, slot, plotH),
+            Paint()..color = Colors.grey.withValues(alpha: 0.1));
       }
       if (stacked) {
         final rodW = math.min(16.0, slot);
@@ -86,7 +98,8 @@ class _BarPlotPainter extends CustomPainter {
           if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
-            final rect = Rect.fromLTWH(cx, y(runUp + v), rodW, y(runUp) - y(runUp + v));
+            final rect =
+                Rect.fromLTWH(cx, y(runUp + v), rodW, y(runUp) - y(runUp + v));
             if (si == topSi) {
               _drawBarTop(canvas, rect, paint);
             } else {
@@ -94,7 +107,8 @@ class _BarPlotPainter extends CustomPainter {
             }
             runUp += v;
           } else {
-            final rect = Rect.fromLTWH(cx, y(runDown), rodW, y(runDown + v) - y(runDown));
+            final rect = Rect.fromLTWH(
+                cx, y(runDown), rodW, y(runDown + v) - y(runDown));
             if (si == botSi) {
               _drawBarTop(canvas, rect, paint, flip: true);
             } else {
@@ -106,8 +120,12 @@ class _BarPlotPainter extends CustomPainter {
       } else {
         // Hidden series leave no gap: positions pack by visible
         // index, while colours still use the original series index.
-        final visible = [for (var si = 0; si < m; si++) if (!hidden.contains(si)) si];
-        final rodW = visible.isEmpty ? 0.0 : math.min(16.0, slot / visible.length);
+        final visible = [
+          for (var si = 0; si < m; si++)
+            if (!hidden.contains(si)) si
+        ];
+        final rodW =
+            visible.isEmpty ? 0.0 : math.min(16.0, slot / visible.length);
         final startX = x0 + (slot - rodW * visible.length) / 2;
         for (var vi = 0; vi < visible.length; vi++) {
           final si = visible[vi];
@@ -115,14 +133,24 @@ class _BarPlotPainter extends CustomPainter {
           if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
-            _drawBarTop(canvas, Rect.fromLTWH(startX + vi * rodW, y(v), rodW, baseline - y(v)), paint);
+            _drawBarTop(
+                canvas,
+                Rect.fromLTWH(startX + vi * rodW, y(v), rodW, baseline - y(v)),
+                paint);
           } else {
-            _drawBarTop(canvas, Rect.fromLTWH(startX + vi * rodW, baseline, rodW, y(v) - baseline), paint, flip: true);
+            _drawBarTop(
+                canvas,
+                Rect.fromLTWH(
+                    startX + vi * rodW, baseline, rodW, y(v) - baseline),
+                paint,
+                flip: true);
           }
         }
       }
       if (ci % layout.labelInterval == 0) {
-        _paintCategoryLabel(canvas, layout, categories[ci], x0 + slot / 2, plotH, colors: colors);
+        _paintCategoryLabel(
+            canvas, layout, categories[ci], x0 + slot / 2, plotH,
+            colors: colors);
       }
     }
   }
@@ -132,7 +160,15 @@ class _BarPlotPainter extends CustomPainter {
 }
 
 class _HBarPlotPainter extends CustomPainter {
-  _HBarPlotPainter({required this.categories, required this.all, required this.palette, required this.stacked, required this.layout, this.hidden = const {}, this.hoverPos, this.colors = const ChartColors()});
+  _HBarPlotPainter(
+      {required this.categories,
+      required this.all,
+      required this.palette,
+      required this.stacked,
+      required this.layout,
+      this.hidden = const {},
+      this.hoverPos,
+      this.colors = const ChartColors()});
   final List<String> categories;
   final List<List<double?>> all;
   final List<Color> palette;
@@ -146,7 +182,9 @@ class _HBarPlotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (categories.isEmpty || size.width <= 0 || size.height <= 0) return;
     final domain = layout.domain;
-    double x(double v) => layout.barX + layout.barW * (v - domain.min) / (domain.max - domain.min);
+    double x(double v) =>
+        layout.barX +
+        layout.barW * (v - domain.min) / (domain.max - domain.min);
     final baseline = x(0);
     // Vertical gridlines span the scrolled content height.
     final gridPaint = Paint()
@@ -163,10 +201,18 @@ class _HBarPlotPainter extends CustomPainter {
       final y0 = ci * layout.rowH;
       final hp = hoverPos;
       if (hp != null && _categoryAtY(hp.dy, layout.contentH, n) == ci) {
-        canvas.drawRect(Rect.fromLTWH(0, y0, size.width, layout.rowH), Paint()..color = Colors.grey.withValues(alpha: 0.1));
+        canvas.drawRect(Rect.fromLTWH(0, y0, size.width, layout.rowH),
+            Paint()..color = Colors.grey.withValues(alpha: 0.1));
       }
-      final tp = TextPainter(text: TextSpan(text: categories[ci], style: _axisLabelStyle(colors)), textDirection: TextDirection.ltr, ellipsis: '…')..layout(maxWidth: layout.labelArea);
-      tp.paint(canvas, Offset(layout.barX - 8 - tp.width, y0 + (layout.rowH - tp.height) / 2));
+      final tp = TextPainter(
+          text: TextSpan(text: categories[ci], style: _axisLabelStyle(colors)),
+          textDirection: TextDirection.ltr,
+          ellipsis: '…')
+        ..layout(maxWidth: layout.labelArea);
+      tp.paint(
+          canvas,
+          Offset(
+              layout.barX - 8 - tp.width, y0 + (layout.rowH - tp.height) / 2));
       if (stacked) {
         final thick = math.min(16.0, layout.rowH);
         final cy = y0 + (layout.rowH - thick) / 2;
@@ -187,7 +233,8 @@ class _HBarPlotPainter extends CustomPainter {
           if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
-            final rect = Rect.fromLTWH(x(runRight), cy, x(runRight + v) - x(runRight), thick);
+            final rect = Rect.fromLTWH(
+                x(runRight), cy, x(runRight + v) - x(runRight), thick);
             if (si == endSi) {
               _drawBarTop(canvas, rect, paint, horizontal: true);
             } else {
@@ -195,7 +242,8 @@ class _HBarPlotPainter extends CustomPainter {
             }
             runRight += v;
           } else {
-            final rect = Rect.fromLTWH(x(runLeft + v), cy, x(runLeft) - x(runLeft + v), thick);
+            final rect = Rect.fromLTWH(
+                x(runLeft + v), cy, x(runLeft) - x(runLeft + v), thick);
             if (si == startSi) {
               _drawBarTop(canvas, rect, paint, horizontal: true, flip: true);
             } else {
@@ -207,8 +255,13 @@ class _HBarPlotPainter extends CustomPainter {
       } else {
         // Same packing as the vertical grouped branch: hidden rows
         // leave no gap, colours keep original indices.
-        final visible = [for (var si = 0; si < m; si++) if (!hidden.contains(si)) si];
-        final thick = visible.isEmpty ? 0.0 : math.min(16.0, layout.rowH / visible.length);
+        final visible = [
+          for (var si = 0; si < m; si++)
+            if (!hidden.contains(si)) si
+        ];
+        final thick = visible.isEmpty
+            ? 0.0
+            : math.min(16.0, layout.rowH / visible.length);
         final startY = y0 + (layout.rowH - thick * visible.length) / 2;
         for (var vi = 0; vi < visible.length; vi++) {
           final si = visible[vi];
@@ -216,9 +269,20 @@ class _HBarPlotPainter extends CustomPainter {
           if (v == null || v == 0) continue;
           final paint = Paint()..color = _colorAt(palette, si);
           if (v > 0) {
-            _drawBarTop(canvas, Rect.fromLTWH(baseline, startY + vi * thick, x(v) - baseline, thick), paint, horizontal: true);
+            _drawBarTop(
+                canvas,
+                Rect.fromLTWH(
+                    baseline, startY + vi * thick, x(v) - baseline, thick),
+                paint,
+                horizontal: true);
           } else {
-            _drawBarTop(canvas, Rect.fromLTWH(x(v), startY + vi * thick, baseline - x(v), thick), paint, horizontal: true, flip: true);
+            _drawBarTop(
+                canvas,
+                Rect.fromLTWH(
+                    x(v), startY + vi * thick, baseline - x(v), thick),
+                paint,
+                horizontal: true,
+                flip: true);
           }
         }
       }
@@ -238,9 +302,12 @@ class _HBarAxisPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final domain = layout.domain;
-    double x(double v) => layout.barX + layout.barW * (v - domain.min) / (domain.max - domain.min);
+    double x(double v) =>
+        layout.barX +
+        layout.barW * (v - domain.min) / (domain.max - domain.min);
     for (final t in domain.ticks) {
-      _paintWrappedLabel(canvas, formatAxisTick(t), x(t), 0, 60, 1, colors: colors);
+      _paintWrappedLabel(canvas, formatAxisTick(t), x(t), 0, 60, 1,
+          colors: colors);
     }
   }
 

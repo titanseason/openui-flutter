@@ -94,8 +94,14 @@ class _FormQueryScreenState extends State<FormQueryScreen> {
       String tool, Map<String, Object?> params) async {
     if (tool != 'get_weather') throw StateError('unknown tool $tool');
     final city = params['city'];
-    if (city == 'Shanghai') return {'rows': ['Sunny', 'Cloudy']};
-    return {'rows': ['Sunny', 'Cloudy', 'Rain']};
+    if (city == 'Shanghai') {
+      return {
+        'rows': ['Sunny', 'Cloudy']
+      };
+    }
+    return {
+      'rows': ['Sunny', 'Cloudy', 'Rain']
+    };
   }
 
   @override

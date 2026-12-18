@@ -62,7 +62,8 @@ class OpenUIColorScheme {
       info == other.info;
 
   @override
-  int get hashCode => Object.hash(primary, surface, onSurface, textMuted, border, grid, success, warning, danger, info);
+  int get hashCode => Object.hash(primary, surface, onSurface, textMuted,
+      border, grid, success, warning, danger, info);
 }
 
 /// Visual theme for the renderer. Hosts pass one to [OpenUIController];
@@ -86,8 +87,18 @@ class OpenUIThemeData {
 
   static OpenUIThemeData light() {
     return const OpenUIThemeData(
-      colors: OpenUIColorScheme(primary: Colors.blue, surface: Colors.white, onSurface: Colors.black87),
-      chartPalette: [Colors.blue, Colors.green, Colors.orange, Colors.purple, Colors.teal, Colors.red],
+      colors: OpenUIColorScheme(
+          primary: Colors.blue,
+          surface: Colors.white,
+          onSurface: Colors.black87),
+      chartPalette: [
+        Colors.blue,
+        Colors.green,
+        Colors.orange,
+        Colors.purple,
+        Colors.teal,
+        Colors.red
+      ],
     );
   }
 
@@ -108,7 +119,14 @@ class OpenUIThemeData {
         danger: Colors.redAccent,
         info: Colors.lightBlue,
       ),
-      chartPalette: [Colors.lightBlue, Colors.lightGreen, Colors.orange, Colors.purple, Colors.teal, Colors.red],
+      chartPalette: [
+        Colors.lightBlue,
+        Colors.lightGreen,
+        Colors.orange,
+        Colors.purple,
+        Colors.teal,
+        Colors.red
+      ],
     );
   }
 }

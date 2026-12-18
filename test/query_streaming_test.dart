@@ -11,7 +11,8 @@ void main() {
     expect(autoCloseOpenUI('Stack([a,'), 'Stack([a])');
   });
 
-  test('streaming push renders a half-written line, complete lines stay stable', () {
+  test('streaming push renders a half-written line, complete lines stay stable',
+      () {
     final sp = StreamingParser(library);
     final r = sp.push('root = TextContent("Hel');
     expect(r.root, isNotNull);
@@ -20,9 +21,12 @@ void main() {
     expect(r2.root!.stringOf('text'), 'Hello');
   });
 
-  test('a half-written Query does not register as a request until its line ends', () {
+  test(
+      'a half-written Query does not register as a request until its line ends',
+      () {
     final sp = StreamingParser(library);
-    final r = sp.push('root = Stack([t])\nt = TextContent("" + @Count(items.rows))\nitems = Query("list_tools", {},');
+    final r = sp.push(
+        'root = Stack([t])\nt = TextContent("" + @Count(items.rows))\nitems = Query("list_tools", {},');
     expect(r.queries, isEmpty);
     final r2 = sp.push(' {rows: []})\n');
     expect(r2.queries.length, 1);
@@ -30,7 +34,9 @@ void main() {
     expect(r2.queries.first.hasInitial, isTrue);
   });
 
-  test('Query without initial renders as skeleton, with initial renders initial', () {
+  test(
+      'Query without initial renders as skeleton, with initial renders initial',
+      () {
     final noInitial = parseOpenUI('''
 root = TextContent("" + @Count(tickets.rows))
 tickets = Query("list_tickets", {"status": "open"})
@@ -48,18 +54,21 @@ tickets = Query("list_tickets", {}, {"rows": [1, 2]})
   });
 
   test('queryData overrides initial and drives field and index access', () {
-    final r = parseOpenUI('''
+    final r = parseOpenUI(
+        '''
 root = TextContent(first.status)
 first = tickets.rows[0]
 tickets = Query("list_tickets", {}, {"rows": []})
-''', library, queryData: {
-      'tickets': {
-        'rows': [
-          {'status': 'open'},
-          {'status': 'closed'},
-        ],
-      },
-    });
+''',
+        library,
+        queryData: {
+          'tickets': {
+            'rows': [
+              {'status': 'open'},
+              {'status': 'closed'},
+            ],
+          },
+        });
     expect(r.root!.stringOf('text'), 'open');
   });
 

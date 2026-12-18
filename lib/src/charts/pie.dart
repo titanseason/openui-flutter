@@ -3,7 +3,14 @@ part of 'charts.dart';
 // ---------------- Pie ----------------
 
 class _PiePainter extends CustomPainter {
-  _PiePainter({required this.labels, required this.values, required this.variant, required this.appearance, required this.palette, this.hidden = const {}, this.hovered});
+  _PiePainter(
+      {required this.labels,
+      required this.values,
+      required this.variant,
+      required this.appearance,
+      required this.palette,
+      this.hidden = const {},
+      this.hovered});
   final List<String> labels;
   final List<double?> values;
   final String variant;
@@ -47,16 +54,25 @@ class _PiePainter extends CustomPainter {
       final a1 = angle + sweep - inset;
       if (a1 > a0) {
         final color = _colorAt(palette, i);
-        final paint = Paint()..color = (hovered != null && hovered != i) ? color.withValues(alpha: 0.4) : color;
+        final paint = Paint()
+          ..color = (hovered != null && hovered != i)
+              ? color.withValues(alpha: 0.4)
+              : color;
         if (donut && outerR > 42) {
           final midR = (outerR + 40) / 2;
-          canvas.drawArc(Rect.fromCircle(center: center, radius: midR), a0, a1 - a0, false, paint
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = outerR - 40);
+          canvas.drawArc(
+              Rect.fromCircle(center: center, radius: midR),
+              a0,
+              a1 - a0,
+              false,
+              paint
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = outerR - 40);
         } else {
           final path = Path()
             ..moveTo(center.dx, center.dy)
-            ..arcTo(Rect.fromCircle(center: center, radius: outerR), a0, a1 - a0, false)
+            ..arcTo(Rect.fromCircle(center: center, radius: outerR), a0,
+                a1 - a0, false)
             ..close();
           canvas.drawPath(path, paint);
         }
@@ -70,4 +86,3 @@ class _PiePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
-

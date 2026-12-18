@@ -256,8 +256,7 @@ root = Stack([Each(items.rows, item, TextContent(item.name))])
   });
 
   test('a hand-built result with no program returns null', () {
-    const result =
-        ParseResult(root: null, errors: [], unresolved: []);
+    const result = ParseResult(root: null, errors: [], unresolved: []);
     expect(dataSources(result), isNull);
   });
 

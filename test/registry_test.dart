@@ -6,12 +6,14 @@ void main() {
   test('registry lookup and withBuilder do not mutate the original', () {
     const registry = ComponentRegistry();
     expect(registry.lookup('PriceTag'), isNull);
-    final next = registry.withBuilder('PriceTag', (context, node, renderChild) => const SizedBox.shrink());
+    final next = registry.withBuilder(
+        'PriceTag', (context, node, renderChild) => const SizedBox.shrink());
     expect(registry.lookup('PriceTag'), isNull);
     expect(next.lookup('PriceTag'), isNotNull);
   });
 
-  testWidgets('custom component with nested built-in child renders', (tester) async {
+  testWidgets('custom component with nested built-in child renders',
+      (tester) async {
     final base = openUIStandardLibrary();
     // Task 3 will add extend(); for Task 1, construct the library directly.
     final library = OpenUILibrary(
@@ -24,8 +26,12 @@ void main() {
         ]),
       ],
     );
-    final registry = ComponentRegistry().withBuilder('PriceTag', (context, node, renderChild) {
-      return Column(children: [Text('price:${node.numOf('price')}'), renderChild(node.nodesOf('children').first)]);
+    final registry = ComponentRegistry().withBuilder('PriceTag',
+        (context, node, renderChild) {
+      return Column(children: [
+        Text('price:${node.numOf('price')}'),
+        renderChild(node.nodesOf('children').first)
+      ]);
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -46,8 +52,10 @@ tag = PriceTag(42, [TextContent("内嵌")])
     expect(find.text('内嵌'), findsOneWidget);
   });
 
-  testWidgets('registry builder wins over a built-in component', (tester) async {
-    final registry = ComponentRegistry().withBuilder('TextContent', (context, node, renderChild) {
+  testWidgets('registry builder wins over a built-in component',
+      (tester) async {
+    final registry = ComponentRegistry().withBuilder('TextContent',
+        (context, node, renderChild) {
       return Text('custom:${node.stringOf('text')}');
     });
     await tester.pumpWidget(

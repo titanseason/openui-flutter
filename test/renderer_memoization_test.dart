@@ -13,7 +13,8 @@ Future<void> _pump(tester, String response) async {
   await tester.pumpWidget(
     MaterialApp(
       home: SingleChildScrollView(
-        child: OpenUIRenderer(library: openUIStandardLibrary(), response: response),
+        child: OpenUIRenderer(
+            library: openUIStandardLibrary(), response: response),
       ),
     ),
   );
@@ -21,8 +22,10 @@ Future<void> _pump(tester, String response) async {
 }
 
 void main() {
-  testWidgets('rebuilding the same program reuses identical leaf widgets', (tester) async {
-    const program = 'a = Text("text", "甲")\nb = Text("text", "乙")\nroot = Stack([a, b])\n';
+  testWidgets('rebuilding the same program reuses identical leaf widgets',
+      (tester) async {
+    const program =
+        'a = Text("text", "甲")\nb = Text("text", "乙")\nroot = Stack([a, b])\n';
     await _pump(tester, program);
     final first = tester.widget<Text>(find.text('甲'));
     await _pump(tester, program);
@@ -30,29 +33,37 @@ void main() {
     expect(identical(first, second), isTrue);
   });
 
-  testWidgets('changing one statement rebuilds only its subtree', (tester) async {
-    await _pump(tester, 'a = Text("text", "甲")\nb = Text("text", "乙")\nroot = Stack([a, b])\n');
+  testWidgets('changing one statement rebuilds only its subtree',
+      (tester) async {
+    await _pump(tester,
+        'a = Text("text", "甲")\nb = Text("text", "乙")\nroot = Stack([a, b])\n');
     final before = tester.widget<Text>(find.text('甲'));
-    await _pump(tester, 'a = Text("text", "甲")\nb = Text("text", "丙")\nroot = Stack([a, b])\n');
+    await _pump(tester,
+        'a = Text("text", "甲")\nb = Text("text", "丙")\nroot = Stack([a, b])\n');
     expect(find.text('乙'), findsNothing);
     expect(find.text('丙'), findsOneWidget);
     expect(identical(before, tester.widget<Text>(find.text('甲'))), isTrue);
   });
 
-  testWidgets('appending a statement keeps earlier leaves identical (streaming)', (tester) async {
+  testWidgets(
+      'appending a statement keeps earlier leaves identical (streaming)',
+      (tester) async {
     await _pump(tester, 'a = Text("text", "甲")\nroot = Stack([a])\n');
     final before = tester.widget<Text>(find.text('甲'));
-    await _pump(tester, 'a = Text("text", "甲")\nb = Text("text", "乙")\nroot = Stack([a, b])\n');
+    await _pump(tester,
+        'a = Text("text", "甲")\nb = Text("text", "乙")\nroot = Stack([a, b])\n');
     expect(find.text('乙'), findsOneWidget);
     expect(identical(before, tester.widget<Text>(find.text('甲'))), isTrue);
   });
 
-  testWidgets('typing in a form field still renders everything (no identity)', (tester) async {
+  testWidgets('typing in a form field still renders everything (no identity)',
+      (tester) async {
     // No identity assertion here: the parser re-evaluates every
     // statement when form state changes (invalidateAll), so a form
     // edit legitimately produces new node objects and new widgets.
     // Memoization's win is streaming appends and host rebuilds.
-    await _pump(tester, 'q = Input("name")\nt = Text("text", "纯")\nroot = Stack([q, t])\n');
+    await _pump(tester,
+        'q = Input("name")\nt = Text("text", "纯")\nroot = Stack([q, t])\n');
     await tester.enterText(find.byType(TextField), 'hello');
     await tester.pumpAndSettle();
     expect(find.text('hello'), findsOneWidget);

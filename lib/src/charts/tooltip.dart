@@ -57,7 +57,8 @@ String _fmtTooltipNum(double v) {
 
 /// A tooltip value: the formatted number, or React's
 /// `MISSING_VALUE_LABEL` ("No data") for a missing one (#1772).
-String _tooltipValue(double? v) => v == null ? MISSING_VALUE_LABEL : _fmtTooltipNum(v);
+String _tooltipValue(double? v) =>
+    v == null ? MISSING_VALUE_LABEL : _fmtTooltipNum(v);
 
 /// Pure hit functions, kept separate from the widgets so tests can
 /// pin them without pumping anything. All return -1 on a miss.
@@ -83,7 +84,8 @@ int _categoryAtY(double dy, double height, int n) {
 /// Pie / donut slice by angle, mirroring [_PiePainter] geometry:
 /// circular starts at 3 o'clock, semi-circular at 9 o'clock and
 /// covers only the top half.
-int _pieSliceAt(Offset pos, Size size, List<double> values, {double innerR = 0}) {
+int _pieSliceAt(Offset pos, Size size, List<double> values,
+    {double innerR = 0}) {
   final total = values.fold<double>(0, (a, b) => a + b);
   if (total <= 0 || values.isEmpty) return -1;
   final center = Offset(size.width / 2, size.height / 2);
@@ -108,7 +110,8 @@ int _pieSliceAt(Offset pos, Size size, List<double> values, {double innerR = 0})
 
 /// Semi-circular pie slice: same geometry, but the bottom half is
 /// outside the chart and never hits.
-int _semiPieSliceAt(Offset pos, Size size, List<double> values, {double innerR = 0}) {
+int _semiPieSliceAt(Offset pos, Size size, List<double> values,
+    {double innerR = 0}) {
   final total = values.fold<double>(0, (a, b) => a + b);
   if (total <= 0 || values.isEmpty) return -1;
   final center = Offset(size.width / 2, size.height / 2);
@@ -192,7 +195,10 @@ int _stackedSegmentAtX(
   // A missing value has no segment: the geometry counts rendered
   // segments only (React #1772), and the hit returns the
   // segment's original index.
-  final rendered = [for (var i = 0; i < values.length; i++) if (values[i] != null) i];
+  final rendered = [
+    for (var i = 0; i < values.length; i++)
+      if (values[i] != null) i
+  ];
   if (rendered.isEmpty) return -1;
   final innerW = width - pad * 2 - gap * (rendered.length - 1);
   var x = pad;
@@ -259,8 +265,8 @@ class _ChartTip extends StatelessWidget {
                               fontSize: 12, color: Colors.black87))),
                   const SizedBox(width: 12),
                   Text(tip.rows[i].value,
-                      style: const TextStyle(
-                          fontSize: 12, color: Colors.black87)),
+                      style:
+                          const TextStyle(fontSize: 12, color: Colors.black87)),
                 ],
               ),
           ],
@@ -277,7 +283,11 @@ class _ChartTip extends StatelessWidget {
 /// (column highlight, active dots). The legend sits outside this
 /// area, so legend taps never compete with the pan gesture.
 class _HoverArea extends StatefulWidget {
-  const _HoverArea({required this.onHover, required this.builder, this.onTap, this.colors = const ChartColors()});
+  const _HoverArea(
+      {required this.onHover,
+      required this.builder,
+      this.onTap,
+      this.colors = const ChartColors()});
   final ChartColors colors;
   final TipData? Function(Offset pos, Size area) onHover;
   // React's onClick, in Flutter tap shape: a tap (mouse click or
@@ -381,7 +391,9 @@ class _HoverAreaState extends State<_HoverArea> {
                   widget.builder(context, _hoverPos, area),
                   if (_tip != null && left != null && top != null)
                     Positioned(
-                        left: left, top: top, child: _ChartTip(tip: _tip!, colors: widget.colors)),
+                        left: left,
+                        top: top,
+                        child: _ChartTip(tip: _tip!, colors: widget.colors)),
                 ],
               ),
             ),

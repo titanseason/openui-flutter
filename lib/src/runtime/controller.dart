@@ -15,7 +15,8 @@ class ActionEvent {
 
 /// Runs a Query or Mutation tool: `tool` is the first argument of the
 /// Query/Mutation statement, `params` is its (object) second argument.
-typedef OpenUIToolProvider = Future<Object?> Function(String tool, Map<String, Object?> params);
+typedef OpenUIToolProvider = Future<Object?> Function(
+    String tool, Map<String, Object?> params);
 
 /// Owns everything a renderer needs beyond the widget tree: form state,
 /// Query data and failure state, action dispatch, and the streaming
@@ -36,7 +37,10 @@ class OpenUIController extends ChangeNotifier {
     this.registry,
     Map<String, Object?> initialState = const {},
   }) : _formState = Map.of(initialState) {
-    _parser = StreamingParser(library, state: _formState, queryData: _queryData, failedQueries: _failedQueries);
+    _parser = StreamingParser(library,
+        state: _formState,
+        queryData: _queryData,
+        failedQueries: _failedQueries);
   }
 
   final OpenUILibrary library;
@@ -163,12 +167,18 @@ class OpenUIController extends ChangeNotifier {
     if (provider == null) return;
     for (final req in requests) {
       final key = _paramsKey(req.params);
-      if (_queryData.containsKey(req.statementName) && _queryParams[req.statementName] == key) continue;
+      if (_queryData.containsKey(req.statementName) &&
+          _queryParams[req.statementName] == key) {
+        continue;
+      }
       if (_fetchingParams[req.statementName] == key) continue;
       // A failed fetch is not retried on every build; only an explicit
       // @Run refetch (which clears _failedParams) retries it.
       if (_failedParams[req.statementName] == key) continue;
-      if (_pendingFetches.containsKey(req.statementName) && _paramsKey(_pendingFetches[req.statementName]!.params) == key) continue;
+      if (_pendingFetches.containsKey(req.statementName) &&
+          _paramsKey(_pendingFetches[req.statementName]!.params) == key) {
+        continue;
+      }
       _pendingFetches[req.statementName] = req;
       unawaited(_fetchQuery(req));
     }
@@ -235,11 +245,13 @@ class OpenUIController extends ChangeNotifier {
     switch (action.name) {
       case 'Set':
         if (action.args.isNotEmpty && action.args.first is String) {
-          _formState[action.args.first as String] = action.args.length > 1 ? action.args[1] : null;
+          _formState[action.args.first as String] =
+              action.args.length > 1 ? action.args[1] : null;
           parseCurrent();
           _notify();
         }
-        _actionController.add(ActionEvent('set', action.args, Map.of(_formState)));
+        _actionController
+            .add(ActionEvent('set', action.args, Map.of(_formState)));
         return true;
       case 'Reset':
         for (final a in action.args) {
@@ -247,7 +259,8 @@ class OpenUIController extends ChangeNotifier {
         }
         parseCurrent();
         _notify();
-        _actionController.add(ActionEvent('reset', action.args, Map.of(_formState)));
+        _actionController
+            .add(ActionEvent('reset', action.args, Map.of(_formState)));
         return true;
       case 'Run':
         if (action.args.isEmpty || action.args.first is! String) return true;
@@ -258,17 +271,21 @@ class OpenUIController extends ChangeNotifier {
         }
         if (mutation != null) {
           final provider = toolProvider;
-          _actionController.add(ActionEvent('run', action.args, Map.of(_formState)));
+          _actionController
+              .add(ActionEvent('run', action.args, Map.of(_formState)));
           if (provider == null) return true;
           try {
             final result = await provider(mutation.tool, mutation.params);
-            _actionController.add(ActionEvent('mutationResult', [mutation.tool, result], Map.of(_formState)));
+            _actionController.add(ActionEvent(
+                'mutationResult', [mutation.tool, result], Map.of(_formState)));
             _refetchAllQueries();
             _notify();
             return true;
           } catch (e) {
-            _errorController.add(OpenUIError('tool-error', '${mutation.tool}: $e'));
-            _actionController.add(ActionEvent('mutationError', [mutation.tool, '$e'], Map.of(_formState)));
+            _errorController
+                .add(OpenUIError('tool-error', '${mutation.tool}: $e'));
+            _actionController.add(ActionEvent(
+                'mutationError', [mutation.tool, '$e'], Map.of(_formState)));
             return false;
           }
         }
@@ -286,19 +303,24 @@ class OpenUIController extends ChangeNotifier {
           // Notify immediately so renderers show the loading state
           // instead of stale data until the fetch completes.
           _notify();
-          _actionController.add(ActionEvent('run', action.args, Map.of(_formState)));
+          _actionController
+              .add(ActionEvent('run', action.args, Map.of(_formState)));
           return true;
         }
-        _actionController.add(ActionEvent('run', action.args, Map.of(_formState)));
+        _actionController
+            .add(ActionEvent('run', action.args, Map.of(_formState)));
         return true;
       case 'ToAssistant':
-        _actionController.add(ActionEvent('toAssistant', action.args, Map.of(_formState)));
+        _actionController
+            .add(ActionEvent('toAssistant', action.args, Map.of(_formState)));
         return true;
       case 'OpenUrl':
-        _actionController.add(ActionEvent('openUrl', action.args, Map.of(_formState)));
+        _actionController
+            .add(ActionEvent('openUrl', action.args, Map.of(_formState)));
         return true;
       default:
-        _actionController.add(ActionEvent(action.name, action.args, Map.of(_formState)));
+        _actionController
+            .add(ActionEvent(action.name, action.args, Map.of(_formState)));
         return true;
     }
   }

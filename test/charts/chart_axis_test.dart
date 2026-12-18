@@ -54,10 +54,12 @@ void main() {
   });
 
   test('minMaxOf and stackedMinMax', () {
-    expect(minMaxOf(const [
-      [1.0, 2.0],
-      [3.0]
-    ]), (min: 1.0, max: 3.0));
+    expect(
+        minMaxOf(const [
+          [1.0, 2.0],
+          [3.0]
+        ]),
+        (min: 1.0, max: 3.0));
     expect(minMaxOf(const <List<double>>[]), (min: 0.0, max: 0.0));
     expect(
       stackedMinMax(const [
@@ -92,7 +94,10 @@ void main() {
   });
 
   test('cartesianLayout fits short labels without scrolling', () {
-    final layout = cartesianLayout(categories: const ['A', 'B'], all: const [
+    final layout = cartesianLayout(categories: const [
+      'A',
+      'B'
+    ], all: const [
       [22.0, 24.0]
     ], stacked: false, viewport: const Size(200, 200));
     expect(layout.domain.max, 25);
@@ -102,8 +107,12 @@ void main() {
     expect(layout.contentWidth + layout.axisW, 200);
   });
 
-  test('cartesianLayout widens slots and grows the label band for a long label', () {
-    final layout = cartesianLayout(categories: const ['A very long category label here', 'B'], all: const [
+  test('cartesianLayout widens slots and grows the label band for a long label',
+      () {
+    final layout = cartesianLayout(categories: const [
+      'A very long category label here',
+      'B'
+    ], all: const [
       [22.0, 24.0]
     ], stacked: false, viewport: const Size(400, 200));
     expect(layout.slotWidth, greaterThan(72));
@@ -111,8 +120,22 @@ void main() {
     expect(layout.needsScroll, isFalse);
   });
 
-  test('cartesianLayout scrolls at the default slot width for many categories', () {
-    final layout = cartesianLayout(categories: const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'], all: const [
+  test('cartesianLayout scrolls at the default slot width for many categories',
+      () {
+    final layout = cartesianLayout(categories: const [
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+      'K',
+      'L'
+    ], all: const [
       [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
     ], stacked: false, viewport: const Size(400, 200));
     expect(layout.needsScroll, isTrue);
@@ -124,18 +147,46 @@ void main() {
     const values = [
       [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
     ];
-    final compact = cartesianLayout(categories: cats, all: values, stacked: false, viewport: const Size(400, 200), density: 'compact');
+    final compact = cartesianLayout(
+        categories: cats,
+        all: values,
+        stacked: false,
+        viewport: const Size(400, 200),
+        density: 'compact');
     expect(compact.needsScroll, isTrue);
     expect(compact.slotWidth, 48);
-    final spacious = cartesianLayout(categories: cats, all: values, stacked: false, viewport: const Size(400, 200), density: 'spacious');
+    final spacious = cartesianLayout(
+        categories: cats,
+        all: values,
+        stacked: false,
+        viewport: const Size(400, 200),
+        density: 'spacious');
     expect(spacious.needsScroll, isTrue);
     expect(spacious.slotWidth, 96);
-    final unknown = cartesianLayout(categories: cats, all: values, stacked: false, viewport: const Size(400, 200), density: 'huge');
+    final unknown = cartesianLayout(
+        categories: cats,
+        all: values,
+        stacked: false,
+        viewport: const Size(400, 200),
+        density: 'huge');
     expect(unknown.slotWidth, 72);
   });
 
   test('cartesianLayout condensed fits every category without scrolling', () {
-    final layout = cartesianLayout(categories: const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'], all: const [
+    final layout = cartesianLayout(categories: const [
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'H',
+      'I',
+      'J',
+      'K',
+      'L'
+    ], all: const [
       [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
     ], stacked: false, viewport: const Size(400, 200), condensed: true);
     expect(layout.needsScroll, isFalse);
@@ -145,15 +196,26 @@ void main() {
   });
 
   test('cartesianLayout singleLine keeps a one-line band for a long label', () {
-    final layout = cartesianLayout(categories: const ['A very long category label here', 'B'], all: const [
-      [22.0, 24.0]
-    ], stacked: false, viewport: const Size(400, 200), tickVariant: 'singleLine');
+    final layout = cartesianLayout(
+        categories: const [
+          'A very long category label here',
+          'B'
+        ],
+        all: const [
+          [22.0, 24.0]
+        ],
+        stacked: false,
+        viewport: const Size(400, 200),
+        tickVariant: 'singleLine');
     expect(layout.labelH, 30);
     expect(layout.lineCap, 1);
   });
 
   test('cartesianLayout angled falls back to singleLine in scroll mode', () {
-    final layout = cartesianLayout(categories: const ['A very long category label here', 'B'], all: const [
+    final layout = cartesianLayout(categories: const [
+      'A very long category label here',
+      'B'
+    ], all: const [
       [22.0, 24.0]
     ], stacked: false, viewport: const Size(400, 200), tickVariant: 'angled');
     expect(layout.labelAngle, 0);
@@ -161,24 +223,46 @@ void main() {
   });
 
   test('cartesianLayout condensed angled rotates long labels', () {
-    final layout = cartesianLayout(categories: const ['A very long category label here', 'B'], all: const [
-      [22.0, 24.0]
-    ], stacked: false, viewport: const Size(400, 200), condensed: true, tickVariant: 'angled');
+    final layout = cartesianLayout(
+        categories: const [
+          'A very long category label here',
+          'B'
+        ],
+        all: const [
+          [22.0, 24.0]
+        ],
+        stacked: false,
+        viewport: const Size(400, 200),
+        condensed: true,
+        tickVariant: 'angled');
     expect(layout.needsScroll, isFalse);
     expect(layout.labelAngle, -math.pi / 4);
     expect(layout.labelH, greaterThan(30));
     expect(layout.labelH, lessThanOrEqualTo(100));
   });
 
-  test('cartesianLayout condensed defaults to singleLine and multiLine wraps', () {
-    final single = cartesianLayout(categories: const ['A very long category label here', 'B'], all: const [
+  test('cartesianLayout condensed defaults to singleLine and multiLine wraps',
+      () {
+    final single = cartesianLayout(categories: const [
+      'A very long category label here',
+      'B'
+    ], all: const [
       [22.0, 24.0]
     ], stacked: false, viewport: const Size(400, 200), condensed: true);
     expect(single.labelAngle, 0);
     expect(single.labelH, 30);
-    final multi = cartesianLayout(categories: const ['A very long category label here', 'B'], all: const [
-      [22.0, 24.0]
-    ], stacked: false, viewport: const Size(400, 200), condensed: true, tickVariant: 'multiLine');
+    final multi = cartesianLayout(
+        categories: const [
+          'A very long category label here',
+          'B'
+        ],
+        all: const [
+          [22.0, 24.0]
+        ],
+        stacked: false,
+        viewport: const Size(400, 200),
+        condensed: true,
+        tickVariant: 'multiLine');
     expect(multi.needsScroll, isFalse);
     expect(multi.labelH, greaterThan(30));
   });

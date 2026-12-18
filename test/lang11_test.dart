@@ -22,8 +22,7 @@ void main() {
 
     test('@Round applies to nested lists', () {
       final r = parseOpenUI(
-          'root = TextContent("" + @Round([[1.24, 1.26], [2.5]], 1))',
-          library);
+          'root = TextContent("" + @Round([[1.24, 1.26], [2.5]], 1))', library);
       expect(textOf(r), '[[1.2, 1.3], [2.5]]');
     });
 
@@ -44,15 +43,14 @@ void main() {
 
     test('scalar behavior is unchanged', () {
       expect(
-          textOf(parseOpenUI(
-              'root = TextContent("" + @Round(1.26, 1))', library)),
+          textOf(
+              parseOpenUI('root = TextContent("" + @Round(1.26, 1))', library)),
           '1.3');
-      expect(
-          textOf(parseOpenUI('root = TextContent("" + @Abs(-5))', library)),
+      expect(textOf(parseOpenUI('root = TextContent("" + @Abs(-5))', library)),
           '5.0');
       expect(
-          textOf(parseOpenUI('root = TextContent("" + @Round("bad"))',
-              library)),
+          textOf(
+              parseOpenUI('root = TextContent("" + @Round("bad"))', library)),
           '');
     });
   });
@@ -114,8 +112,7 @@ void main() {
       expect(textOf(r), '');
     });
 
-    test('a library function call in a default is null, a builtin works',
-        () {
+    test('a library function call in a default is null, a builtin works', () {
       final lib = openUIStandardLibrary().extend(functions: [
         defineFunction(
             name: 'Double',
@@ -123,12 +120,11 @@ void main() {
             params: [const PropDef('n', PropType.number, required: true)],
             fn: (args) => (args['n'] as num) * 2),
       ]);
-      final custom = parseOpenUI(
-          '\$x = @Double(21)\nroot = TextContent("" + \$x)', lib);
+      final custom =
+          parseOpenUI('\$x = @Double(21)\nroot = TextContent("" + \$x)', lib);
       expect(textOf(custom), '');
       final builtin = parseOpenUI(
-          '\$y = @Count([1, 2, 3])\nroot = TextContent("" + \$y)',
-          library);
+          '\$y = @Count([1, 2, 3])\nroot = TextContent("" + \$y)', library);
       expect(textOf(builtin), '3');
     });
 
@@ -145,8 +141,7 @@ void main() {
   });
 
   group('chained queries', () {
-    test('queries that read each other report query-cycle and do not run',
-        () {
+    test('queries that read each other report query-cycle and do not run', () {
       final r = parseOpenUI('''
 a = Query("ta", {v: b.value})
 b = Query("tb", {v: a.value})
@@ -176,32 +171,34 @@ root = TextContent("" + q2.value)
       expect(r.root!.component, '__Skeleton');
     });
 
-    test('once the dependency has data, the reader runs with real args',
-        () {
-      final r = parseOpenUI('''
+    test('once the dependency has data, the reader runs with real args', () {
+      final r = parseOpenUI(
+          '''
 q1 = Query("t1")
 q2 = Query("t2", {v: q1.value})
 root = TextContent("" + q2.value)
-''', library, queryData: {
-        'q1': {'value': 5}
-      });
-      expect(
-          r.queries.map((q) => q.statementName), containsAll(['q1', 'q2']));
+''',
+          library,
+          queryData: {
+            'q1': {'value': 5}
+          });
+      expect(r.queries.map((q) => q.statementName), containsAll(['q1', 'q2']));
       final q2 = r.queries.firstWhere((q) => q.statementName == 'q2');
       expect(q2.params, {'v': 5});
     });
 
-    test('a reader of a failed query keeps its defaults and does not run',
-        () {
+    test('a reader of a failed query keeps its defaults and does not run', () {
       // The reader itself evaluates to its initial value; .value
       // would read a field of that string, so assert on the query.
-      final r = parseOpenUI('''
+      final r = parseOpenUI(
+          '''
 q1 = Query("t1")
 q2 = Query("t2", {v: q1.value}, "fallback")
 root = TextContent("" + q2)
-''', library, failedQueries: {'q1'});
-      expect(
-          r.queries.map((q) => q.statementName), contains('q1'));
+''',
+          library,
+          failedQueries: {'q1'});
+      expect(r.queries.map((q) => q.statementName), contains('q1'));
       expect(r.queries.map((q) => q.statementName), isNot(contains('q2')));
       expect(textOf(r), 'fallback');
     });
@@ -228,11 +225,14 @@ root = TextContent("" + q.value)
       expect(forward.errors, isEmpty);
       expect(forward.queries.single.params, {'amount': 42});
 
-      final alias = parseOpenUI('''
+      final alias = parseOpenUI(
+          '''
 q = Query("t", args)
 args = {v: \$n * 2}
 root = TextContent("" + q.value)
-''', library, state: {'n': 3});
+''',
+          library,
+          state: {'n': 3});
       expect(alias.errors, isEmpty);
       expect(alias.queries.single.params, {'v': 6});
     });
@@ -273,8 +273,7 @@ root = Stack([a, b])
 
     test('an inline backtick pair in prose does not eat the program', () {
       final r = parseOpenUI(
-          'Use ```openui``` inline here\nroot = TextContent("hi")',
-          library);
+          'Use ```openui``` inline here\nroot = TextContent("hi")', library);
       // The program survives. Unlike upstream, which silently skips
       // invalid lines, this package still reports the prose line as
       // parse-failed (deliberate, pre-existing behavior).
@@ -283,8 +282,7 @@ root = Stack([a, b])
     });
 
     test('code on the opener line is kept', () {
-      final r = parseOpenUI(
-          '```openui root = TextContent("hi")\n```', library);
+      final r = parseOpenUI('```openui root = TextContent("hi")\n```', library);
       expect(r.errors, isEmpty);
       expect(textOf(r), 'hi');
     });
@@ -325,31 +323,28 @@ root = Stack([a, b])
 
   group('line comments', () {
     test('full-line // and # comments are skipped', () {
-      final r = parseOpenUI(
-          '// note\n# note\nroot = TextContent("hi")', library);
+      final r =
+          parseOpenUI('// note\n# note\nroot = TextContent("hi")', library);
       expect(r.errors, isEmpty);
       expect(textOf(r), 'hi');
     });
 
     test('trailing comments are stripped', () {
       final r = parseOpenUI(
-          'root = TextContent("hi") // trailing\nx = 1 # trailing',
-          library);
+          'root = TextContent("hi") // trailing\nx = 1 # trailing', library);
       expect(r.errors, isEmpty);
       expect(textOf(r), 'hi');
     });
 
     test('comment markers inside strings are kept', () {
-      final r = parseOpenUI(
-          'root = TextContent("http://x/#y")', library);
+      final r = parseOpenUI('root = TextContent("http://x/#y")', library);
       expect(textOf(r), 'http://x/#y');
       final h = parseOpenUI('root = TextContent("a#b")', library);
       expect(textOf(h), 'a#b');
     });
 
     test('division is not a comment', () {
-      final r = parseOpenUI(
-          'v = 10 / 2\nroot = TextContent("" + v)', library);
+      final r = parseOpenUI('v = 10 / 2\nroot = TextContent("" + v)', library);
       expect(textOf(r), '5.0');
     });
   });

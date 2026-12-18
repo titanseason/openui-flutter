@@ -37,9 +37,11 @@ String _fieldText(WidgetTester tester) =>
 void main() {
   group('M1 synced text fields', () {
     testWidgets('Input value prop change updates the display', (tester) async {
-      await _pumpResponse(tester, 'root = Stack([q])\nq = Input("name", null, null, null, "甲")\n');
+      await _pumpResponse(tester,
+          'root = Stack([q])\nq = Input("name", null, null, null, "甲")\n');
       expect(_fieldText(tester), '甲');
-      await _pumpResponse(tester, 'root = Stack([q])\nq = Input("name", null, null, null, "乙")\n');
+      await _pumpResponse(tester,
+          'root = Stack([q])\nq = Input("name", null, null, null, "乙")\n');
       expect(_fieldText(tester), '乙');
     });
 
@@ -50,7 +52,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: SingleChildScrollView(
-            child: OpenUIRenderer(library: controller.library, controller: controller),
+            child: OpenUIRenderer(
+                library: controller.library, controller: controller),
           ),
         ),
       );
@@ -62,10 +65,13 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('TextArea value prop change updates the display', (tester) async {
-      await _pumpResponse(tester, 'root = Stack([a])\na = TextArea("bio", null, null, null, "甲")\n');
+    testWidgets('TextArea value prop change updates the display',
+        (tester) async {
+      await _pumpResponse(tester,
+          'root = Stack([a])\na = TextArea("bio", null, null, null, "甲")\n');
       expect(_fieldText(tester), '甲');
-      await _pumpResponse(tester, 'root = Stack([a])\na = TextArea("bio", null, null, null, "乙")\n');
+      await _pumpResponse(tester,
+          'root = Stack([a])\na = TextArea("bio", null, null, null, "乙")\n');
       expect(_fieldText(tester), '乙');
     });
 
@@ -101,21 +107,26 @@ void main() {
   });
 
   group('M2 touched tracking', () {
-    const form = 'root = Stack([f])\nf = FormControl("邮箱", Input("email", null, null, {"email": true}), "提示")\n';
+    const form =
+        'root = Stack([f])\nf = FormControl("邮箱", Input("email", null, null, {"email": true}), "提示")\n';
 
-    testWidgets('initialState invalid email shows no error pre-interaction', (tester) async {
+    testWidgets('initialState invalid email shows no error pre-interaction',
+        (tester) async {
       await _pumpResponse(tester, form, initialState: {'email': 'bad'});
       expect(find.text('Enter a valid email address.'), findsNothing);
     });
 
-    testWidgets('controller setFormValue invalid email shows no error pre-interaction', (tester) async {
+    testWidgets(
+        'controller setFormValue invalid email shows no error pre-interaction',
+        (tester) async {
       final controller = OpenUIController(library: openUIStandardLibrary());
       controller.push(form);
       controller.finish();
       await tester.pumpWidget(
         MaterialApp(
           home: SingleChildScrollView(
-            child: OpenUIRenderer(library: controller.library, controller: controller),
+            child: OpenUIRenderer(
+                library: controller.library, controller: controller),
           ),
         ),
       );
@@ -148,7 +159,8 @@ void main() {
       expect(find.text('This field is required.'), findsOneWidget);
     });
 
-    testWidgets('Reset clears touched so the required error stays gone', (tester) async {
+    testWidgets('Reset clears touched so the required error stays gone',
+        (tester) async {
       await _pumpResponse(
         tester,
         'root = Stack([f, btn])\nf = FormControl("姓名", Input("name", null, null, {"required": true}), "提示")\nbtn = Button("重置", Action([@Reset(\$name)]))\n',
@@ -175,7 +187,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: SingleChildScrollView(
-            child: OpenUIRenderer(library: controller.library, controller: controller),
+            child: OpenUIRenderer(
+                library: controller.library, controller: controller),
           ),
         ),
       );
@@ -194,11 +207,14 @@ void main() {
   });
 
   group('M3 numbered ListBlock routing', () {
-    const program = 'root = Stack([l])\nl = ListBlock([ListItem("甲"), ListItem("乙")], "number")\n';
+    const program =
+        'root = Stack([l])\nl = ListBlock([ListItem("甲"), ListItem("乙")], "number")\n';
 
-    testWidgets('custom ListItem builder wins over numbered tiles', (tester) async {
+    testWidgets('custom ListItem builder wins over numbered tiles',
+        (tester) async {
       final registry = ComponentRegistry(builders: {
-        'ListItem': (context, node, renderChild) => Text('CUSTOM:${node.stringOf('title')}'),
+        'ListItem': (context, node, renderChild) =>
+            Text('CUSTOM:${node.stringOf('title')}'),
       });
       await _pumpResponse(tester, program, registry: registry);
       expect(find.text('CUSTOM:甲'), findsOneWidget);
@@ -207,7 +223,8 @@ void main() {
       expect(find.text('2'), findsNothing);
     });
 
-    testWidgets('no custom builder still renders numbered tiles', (tester) async {
+    testWidgets('no custom builder still renders numbered tiles',
+        (tester) async {
       await _pumpResponse(tester, program);
       expect(find.text('1'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
@@ -225,7 +242,8 @@ void main() {
     expect(_fieldText(tester), '甲');
   });
 
-  testWidgets('M4 EditableTable non-finite string widths fall back', (tester) async {
+  testWidgets('M4 EditableTable non-finite string widths fall back',
+      (tester) async {
     // double.tryParse accepts 'NaN'/'Infinity'; a NaN width would
     // trip the BoxConstraints assertion, so rendering proves the
     // 120.0 fallback.
@@ -253,7 +271,8 @@ void main() {
     expect(find.text('Feb'), findsOneWidget);
   });
 
-  testWidgets('M5 Table Col scalar data renders as a single row', (tester) async {
+  testWidgets('M5 Table Col scalar data renders as a single row',
+      (tester) async {
     await _pumpResponse(
       tester,
       'root = Stack([t])\nt = Table([m])\nm = Col("M", "Jan")\n',
@@ -263,7 +282,8 @@ void main() {
   });
 
   group('M6 and minor 9 date pickers', () {
-    testWidgets('DatePickerField opens on its 1995 value and writes it back', (tester) async {
+    testWidgets('DatePickerField opens on its 1995 value and writes it back',
+        (tester) async {
       Object? saved;
       await tester.pumpWidget(
         MaterialApp(
@@ -287,7 +307,8 @@ void main() {
       expect(saved, '1995-06-15');
     });
 
-    testWidgets('DateRangeField opens on its 1995 range and confirms it', (tester) async {
+    testWidgets('DateRangeField opens on its 1995 range and confirms it',
+        (tester) async {
       Object? saved;
       await tester.pumpWidget(
         MaterialApp(
@@ -310,7 +331,8 @@ void main() {
     });
   });
 
-  testWidgets('minor 8 SliderField with min greater than max renders', (tester) async {
+  testWidgets('minor 8 SliderField with min greater than max renders',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -338,14 +360,20 @@ tickets = Query("list_tickets", {}, {"rows": []})
 btn = Button("刷新", Action([@Run(tickets)]))
 ''';
 
-    testWidgets('renderer mode shows loading immediately on refetch', (tester) async {
+    testWidgets('renderer mode shows loading immediately on refetch',
+        (tester) async {
       final secondFetch = Completer<Object?>();
       var calls = 0;
       Future<Object?> provider(String tool, Map<String, Object?> params) {
         calls++;
-        if (calls == 1) return Future.value({'rows': [1]});
+        if (calls == 1) {
+          return Future.value({
+            'rows': [1]
+          });
+        }
         return secondFetch.future;
       }
+
       await tester.pumpWidget(
         MaterialApp(
           home: OpenUIRenderer(
@@ -362,25 +390,36 @@ btn = Button("刷新", Action([@Run(tickets)]))
       // The old result must be gone before the fetch completes:
       // without the post-clear rebuild it would still show '1'.
       expect(find.text('1'), findsNothing);
-      secondFetch.complete({'rows': [1, 2, 3]});
+      secondFetch.complete({
+        'rows': [1, 2, 3]
+      });
       await tester.pumpAndSettle();
       expect(find.text('3'), findsOneWidget);
     });
 
-    testWidgets('controller mode shows loading immediately on refetch', (tester) async {
+    testWidgets('controller mode shows loading immediately on refetch',
+        (tester) async {
       final secondFetch = Completer<Object?>();
       var calls = 0;
       Future<Object?> provider(String tool, Map<String, Object?> params) {
         calls++;
-        if (calls == 1) return Future.value({'rows': [1]});
+        if (calls == 1) {
+          return Future.value({
+            'rows': [1]
+          });
+        }
         return secondFetch.future;
       }
-      final controller = OpenUIController(library: openUIStandardLibrary(), toolProvider: provider);
+
+      final controller = OpenUIController(
+          library: openUIStandardLibrary(), toolProvider: provider);
       controller.push(program);
       controller.finish();
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+          home: Scaffold(
+              body: OpenUIRenderer(
+                  library: controller.library, controller: controller)),
         ),
       );
       await tester.pumpAndSettle();
@@ -388,22 +427,28 @@ btn = Button("刷新", Action([@Run(tickets)]))
       await tester.tap(find.text('刷新'));
       await tester.pump();
       expect(find.text('1'), findsNothing);
-      secondFetch.complete({'rows': [1, 2, 3]});
+      secondFetch.complete({
+        'rows': [1, 2, 3]
+      });
       await tester.pumpAndSettle();
       expect(find.text('3'), findsOneWidget);
       controller.dispose();
     });
   });
 
-  testWidgets('minor 1 Modal dialog content follows state changes while open', (tester) async {
+  testWidgets('minor 1 Modal dialog content follows state changes while open',
+      (tester) async {
     final controller = OpenUIController(library: openUIStandardLibrary());
     // TextContent (not bare Text): bare Text is not in Modal's
     // content child union and is dropped at parse time.
-    controller.push('root = Stack([m])\nm = Modal("标题", true, [TextContent("" + \$msg)])\n');
+    controller.push(
+        'root = Stack([m])\nm = Modal("标题", true, [TextContent("" + \$msg)])\n');
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
@@ -462,7 +507,9 @@ btn = Button("刷新", Action([@Run(tickets)]))
     );
   });
 
-  testWidgets('m14 dark-theme bar chart axis labels use the theme axisText color', (tester) async {
+  testWidgets(
+      'm14 dark-theme bar chart axis labels use the theme axisText color',
+      (tester) async {
     final controller = OpenUIController(
       library: openUIStandardLibrary(),
       theme: OpenUIThemeData.dark(),
@@ -473,13 +520,17 @@ btn = Button("刷新", Action([@Run(tickets)]))
     controller.finish();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: OpenUIRenderer(library: controller.library, controller: controller)),
+        home: Scaffold(
+            body: OpenUIRenderer(
+                library: controller.library, controller: controller)),
       ),
     );
     await tester.pumpAndSettle();
     // Dark textMuted, not the old hardcoded grey (0xFF9E9E9E).
-    expect(tester.widget<Text>(find.text('months')).style?.color, const Color(0xFFBDBDBD));
-    expect(tester.widget<Text>(find.text('value')).style?.color, const Color(0xFFBDBDBD));
+    expect(tester.widget<Text>(find.text('months')).style?.color,
+        const Color(0xFFBDBDBD));
+    expect(tester.widget<Text>(find.text('value')).style?.color,
+        const Color(0xFFBDBDBD));
     controller.dispose();
   });
 }

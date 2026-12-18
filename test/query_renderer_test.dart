@@ -7,9 +7,11 @@ import 'package:openui_lang/openui_lang.dart';
 void main() {
   final library = openUIStandardLibrary();
 
-  testWidgets('Query loads through toolProvider, then renders data', (tester) async {
+  testWidgets('Query loads through toolProvider, then renders data',
+      (tester) async {
     final completer = Completer<Object?>();
-    Future<Object?> provider(String tool, Map<String, Object?> params) => completer.future;
+    Future<Object?> provider(String tool, Map<String, Object?> params) =>
+        completer.future;
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -36,14 +38,17 @@ tickets = Query("list_tickets", {"status": "open"})
     expect(find.text('2'), findsOneWidget);
   });
 
-  testWidgets('@Run on a Mutation calls the tool, then refetches Queries', (tester) async {
+  testWidgets('@Run on a Mutation calls the tool, then refetches Queries',
+      (tester) async {
     var queryCalls = 0;
     var mutationCalls = 0;
     final events = <ActionEvent>[];
     Future<Object?> provider(String tool, Map<String, Object?> params) async {
       if (tool == 'list_tickets') {
         queryCalls++;
-        return {'rows': [1]};
+        return {
+          'rows': [1]
+        };
       }
       if (tool == 'retry') {
         mutationCalls++;
@@ -51,6 +56,7 @@ tickets = Query("list_tickets", {"status": "open"})
       }
       return null;
     }
+
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -81,8 +87,11 @@ retry = Mutation("retry", {})
     var queryCalls = 0;
     Future<Object?> provider(String tool, Map<String, Object?> params) async {
       queryCalls++;
-      return {'rows': [1, 2]};
+      return {
+        'rows': [1, 2]
+      };
     }
+
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -107,7 +116,8 @@ btn = Button("刷新", Action([@Run(tickets)]))
 
   testWidgets('a failed Query calls onToolError', (tester) async {
     String? failedTool;
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => throw StateError('boom');
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        throw StateError('boom');
     await tester.pumpWidget(
       MaterialApp(
         home: OpenUIRenderer(
@@ -125,10 +135,13 @@ tickets = Query("list_tickets", {})
     expect(failedTool, 'list_tickets');
   });
 
-  test('getQueryCall returns the call a Query was last evaluated with', () async {
+  test('getQueryCall returns the call a Query was last evaluated with',
+      () async {
     final completer = Completer<Object?>();
-    Future<Object?> provider(String tool, Map<String, Object?> params) => completer.future;
-    final controller = OpenUIController(library: library, toolProvider: provider);
+    Future<Object?> provider(String tool, Map<String, Object?> params) =>
+        completer.future;
+    final controller =
+        OpenUIController(library: library, toolProvider: provider);
     controller.push('''
 root = TextContent("" + @Count(tickets.rows))
 tickets = Query("list_tickets", {"status": "open"})
@@ -160,9 +173,12 @@ tickets = Query("list_tickets", {"status": "open"})
     controller.dispose();
   });
 
-  test('getQueryCall updates when a Query is re-evaluated with new arguments', () async {
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => {'rows': []};
-    final controller = OpenUIController(library: library, toolProvider: provider);
+  test('getQueryCall updates when a Query is re-evaluated with new arguments',
+      () async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        {'rows': []};
+    final controller =
+        OpenUIController(library: library, toolProvider: provider);
     controller.push(r'''
 $city = "Tokyo"
 root = TextContent("" + @Count(weather.rows))
@@ -177,8 +193,10 @@ weather = Query("get_weather", {"city": $city}, {"rows": []})
   });
 
   test('getQueryCall keeps the call after a failed fetch', () async {
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => throw StateError('boom');
-    final controller = OpenUIController(library: library, toolProvider: provider);
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        throw StateError('boom');
+    final controller =
+        OpenUIController(library: library, toolProvider: provider);
     controller.push('''
 root = TextContent("" + @Count(tickets.rows))
 tickets = Query("list_tickets", {"status": "open"})
@@ -194,8 +212,10 @@ tickets = Query("list_tickets", {"status": "open"})
   });
 
   test('getQueryCall returns null after a Query is redefined away', () async {
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => {'rows': []};
-    final controller = OpenUIController(library: library, toolProvider: provider);
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        {'rows': []};
+    final controller =
+        OpenUIController(library: library, toolProvider: provider);
     controller.push('''
 root = TextContent("" + @Count(q.rows))
 q = Query("get_q", {})
@@ -205,14 +225,18 @@ q = Query("get_q", {})
     expect(controller.getQueryCall('q')?.tool, 'get_q');
     controller.push('q = TextContent("now plain")\n');
     controller.finish();
-    expect(controller.parseCurrent().queries.map((r) => r.statementName), isNot(contains('q')));
+    expect(controller.parseCurrent().queries.map((r) => r.statementName),
+        isNot(contains('q')));
     expect(controller.getQueryCall('q'), isNull);
     controller.dispose();
   });
 
-  test('getQueryCall keeps other calls after a Run refetch of one query', () async {
-    Future<Object?> provider(String tool, Map<String, Object?> params) async => {'rows': []};
-    final controller = OpenUIController(library: library, toolProvider: provider);
+  test('getQueryCall keeps other calls after a Run refetch of one query',
+      () async {
+    Future<Object?> provider(String tool, Map<String, Object?> params) async =>
+        {'rows': []};
+    final controller =
+        OpenUIController(library: library, toolProvider: provider);
     controller.push('''
 root = TextContent("" + @Count(a.rows) + @Count(b.rows))
 a = Query("get_a", {})

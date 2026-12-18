@@ -39,7 +39,8 @@ void main() {
     ]) {
       final r = parseOpenUI('root = FormControl("L", $input)', library);
       expect(r.root, isNull, reason: input);
-      expect(r.errors.map((e) => e.code), contains('type-mismatch'), reason: input);
+      expect(r.errors.map((e) => e.code), contains('type-mismatch'),
+          reason: input);
     }
   });
 
@@ -67,10 +68,18 @@ void main() {
       library,
     );
     expect(acc.errors.map((e) => e.code), contains('type-mismatch'));
-    expect(acc.root!.nodesOf('items').single.nodesOf('content').map((c) => c.component), ['TextContent']);
+    expect(
+        acc.root!
+            .nodesOf('items')
+            .single
+            .nodesOf('content')
+            .map((c) => c.component),
+        ['TextContent']);
   });
 
-  test('Card children follow CardChildUnion; Modal children follow ContentChildUnion', () {
+  test(
+      'Card children follow CardChildUnion; Modal children follow ContentChildUnion',
+      () {
     final card = parseOpenUI(
       'root = Card([Stack([TextContent("in stack")]), Text("text", "stray")])',
       library,
@@ -82,7 +91,8 @@ void main() {
       library,
     );
     expect(modal.errors.map((e) => e.code), contains('type-mismatch'));
-    expect(modal.root!.nodesOf('children').map((c) => c.component), ['TextContent']);
+    expect(modal.root!.nodesOf('children').map((c) => c.component),
+        ['TextContent']);
   });
 
   test('Carousel slides follow ContentChildUnion', () {
@@ -106,12 +116,14 @@ void main() {
     expect(r.root!.nodesOf('children')[1].nodesOf('buttons').length, 1);
   });
 
-  testWidgets('Stack/Card without gap use 12; named gaps follow the scale', (tester) async {
+  testWidgets('Stack/Card without gap use 12; named gaps follow the scale',
+      (tester) async {
     Future<void> pump(String body) async {
       await tester.pumpWidget(
         MaterialApp(
           home: SingleChildScrollView(
-            child: OpenUIRenderer(library: library, response: 'root = Stack([$body])\n'),
+            child: OpenUIRenderer(
+                library: library, response: 'root = Stack([$body])\n'),
           ),
         ),
       );
@@ -119,11 +131,14 @@ void main() {
     }
 
     await pump('Stack([TextContent("a"), TextContent("b")])');
-    expect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 12), findsWidgets);
+    expect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 12),
+        findsWidgets);
     await pump('Stack([TextContent("a"), TextContent("b")], "column", "l")');
-    expect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 18), findsWidgets);
+    expect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 18),
+        findsWidgets);
     await pump('Stack([TextContent("a"), TextContent("b")], "column", "xs")');
-    expect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 6), findsWidgets);
+    expect(find.byWidgetPredicate((w) => w is SizedBox && w.height == 6),
+        findsWidgets);
   });
 
   testWidgets('card-block grid without gap uses 12', (tester) async {
@@ -140,12 +155,16 @@ void main() {
         home: SingleChildScrollView(
           child: OpenUIRenderer(
             library: library,
-            response: 'root = SnippetCardBlock([SnippetCardItem(null, Text("text", "一")), SnippetCardItem(null, Text("text", "二"))])\n',
+            response:
+                'root = SnippetCardBlock([SnippetCardItem(null, Text("text", "一")), SnippetCardItem(null, Text("text", "二"))])\n',
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is Wrap && w.spacing == 12 && w.runSpacing == 12), findsOneWidget);
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is Wrap && w.spacing == 12 && w.runSpacing == 12),
+        findsOneWidget);
   });
 }

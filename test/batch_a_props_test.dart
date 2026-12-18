@@ -11,26 +11,38 @@ void main() {
   List<String> propNames(String component) =>
       library.byName[component]!.props.map((p) => p.name).toList();
 
-  List<String> requiredNames(String component) => library
-      .byName[component]!
-      .props
-      .where((p) => p.required)
-      .map((p) => p.name)
-      .toList();
+  List<String> requiredNames(String component) =>
+      library.byName[component]!.props
+          .where((p) => p.required)
+          .map((p) => p.name)
+          .toList();
 
   test('Batch A defs follow React schema order', () {
-    expect(propNames('Stack'), ['children', 'direction', 'gap', 'align', 'justify', 'wrap']);
+    expect(propNames('Stack'),
+        ['children', 'direction', 'gap', 'align', 'justify', 'wrap']);
     expect(propNames('TabItem'), ['value', 'trigger', 'content']);
     expect(propNames('StepsItem'), ['title', 'details']);
     expect(propNames('Modal'), ['title', 'open', 'children', 'size']);
-    expect(propNames('Callout'), ['variant', 'title', 'description', 'visible']);
+    expect(
+        propNames('Callout'), ['variant', 'title', 'description', 'visible']);
     expect(propNames('CodeBlock'), ['language', 'codeString']);
     expect(propNames('MarkDownRenderer'), ['textMarkdown', 'variant']);
     expect(propNames('Image'), ['alt', 'src']);
     expect(propNames('Col'), ['label', 'data', 'type']);
-    expect(propNames('BarChart'), ['labels', 'series', 'variant', 'xLabel', 'yLabel', 'height', 'density', 'condensed', 'tickVariant']);
+    expect(propNames('BarChart'), [
+      'labels',
+      'series',
+      'variant',
+      'xLabel',
+      'yLabel',
+      'height',
+      'density',
+      'condensed',
+      'tickVariant'
+    ]);
     expect(propNames('Series'), ['category', 'values']);
-    expect(propNames('PieChart'), ['labels', 'values', 'variant', 'appearance']);
+    expect(
+        propNames('PieChart'), ['labels', 'values', 'variant', 'appearance']);
     expect(propNames('Slice'), ['category', 'value']);
     expect(propNames('ScatterChart'), ['datasets', 'xLabel', 'yLabel']);
     expect(propNames('TagBlock'), ['tags', 'size']);
@@ -39,14 +51,17 @@ void main() {
     expect(propNames('MetricIndicatorInline'), ['value', 'subtext', 'trend']);
     expect(propNames('Button'), ['label', 'action', 'variant', 'type', 'size']);
     expect(propNames('Buttons'), ['buttons', 'direction']);
-    expect(propNames('IconButton'), ['name', 'icon', 'action', 'variant', 'size', 'shape']);
-    expect(propNames('ListItem'), ['title', 'subtitle', 'image', 'actionLabel', 'action']);
+    expect(propNames('IconButton'),
+        ['name', 'icon', 'action', 'variant', 'size', 'shape']);
+    expect(propNames('ListItem'),
+        ['title', 'subtitle', 'image', 'actionLabel', 'action']);
     expect(requiredNames('CardHeader'), isEmpty);
     expect(requiredNames('Image'), ['alt']);
   });
 
   test('Text React order: variant first, value second', () {
-    final r = parseOpenUI('root = Stack([t])\nt = Text("text", "hello")', library);
+    final r =
+        parseOpenUI('root = Stack([t])\nt = Text("text", "hello")', library);
     expect(r.errors, isEmpty);
     final node = r.root!.nodesOf('children').single;
     expect(node.stringOf('value'), 'hello');
@@ -90,7 +105,9 @@ m = Modal("标题", false, [TextContent("弹窗内容")])
     expect(find.text('弹窗内容'), findsNothing);
   });
 
-  testWidgets('Callout visible=false renders nothing; Image without src renders alt', (tester) async {
+  testWidgets(
+      'Callout visible=false renders nothing; Image without src renders alt',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -111,7 +128,8 @@ img = Image("备用文字")
     expect(find.text('备用文字'), findsOneWidget);
   });
 
-  testWidgets('TagBlock strings, EntityList rows and metric trend render', (tester) async {
+  testWidgets('TagBlock strings, EntityList rows and metric trend render',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -135,7 +153,8 @@ m = MetricIndicatorInline("100", "收入", {"direction": "up", "value": 10})
     expect(find.text('▲10'), findsOneWidget);
   });
 
-  testWidgets('PieChart labels/values render legend; Buttons column stacks', (tester) async {
+  testWidgets('PieChart labels/values render legend; Buttons column stacks',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
@@ -159,7 +178,8 @@ btns = Buttons([Button("一"), Button("二")], "column")
     expect(find.text('二'), findsOneWidget);
   });
 
-  testWidgets('host Skeleton/TableSkeleton defaults follow React (1, 5x4)', (tester) async {
+  testWidgets('host Skeleton/TableSkeleton defaults follow React (1, 5x4)',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Column(
