@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.3
+
+- Formatting pass for the pub.dev score: the whole repo is now
+  `dart format` clean, flow-control statements carry braces,
+  and a doc comment no longer trips the HTML angle-bracket
+  lint. No behavior change.
+
 ## 0.20.2
 
 - Lint cleanup for the pub.dev score: braces on a multi-line if
