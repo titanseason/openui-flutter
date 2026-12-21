@@ -251,7 +251,7 @@ List<ComponentDef> _baseComponents() => [
           ]),
       const ComponentDef(
           'BarChart',
-          'Bar chart: labels plus Series nodes or plain {category, values} objects (React SeriesSchema). variant: grouped/stacked. density: compact/default/spacious (scroll mode only). condensed: fit mode, no scrolling. tickVariant: singleLine/multiLine/angled (angled is condensed-only).',
+          'Bar chart: labels plus Series nodes or plain {category, values} objects (React SeriesSchema). variant: grouped/stacked. stackGroups: object mapping series category to a stack id; in grouped mode series with the same id share a bar (React #1956). density: compact/default/spacious (scroll mode only). condensed: fit mode, no scrolling. tickVariant: singleLine/multiLine/angled (angled is condensed-only).',
           [
             PropDef('labels', _l, required: true),
             PropDef('series', _any, required: true),
@@ -259,6 +259,7 @@ List<ComponentDef> _baseComponents() => [
             PropDef('xLabel', _s),
             PropDef('yLabel', _s),
             PropDef('height', _n),
+            PropDef('stackGroups', _any),
             PropDef('density', _s),
             PropDef('condensed', _b),
             PropDef('tickVariant', _s),

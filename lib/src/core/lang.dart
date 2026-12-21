@@ -53,10 +53,12 @@ class ComponentDef {
 /// pattern?}). Returns the first failure message, or null when the
 /// value passes. Empty values (null, '', empty list/map) skip all
 /// checks except `required`, so optional untouched fields never fail.
-/// For list values, min/max/numeric apply to the first element and
-/// minLength/maxLength to the length. Used by FormControl for live
-/// errors; hosts can call it directly for submit-time validation —
-/// there is no built-in submit gate.
+/// For a list of numbers (a Slider value), numeric/min/max check
+/// each number and the first failure wins (React #1897); other
+/// list values read min/max/numeric off the first element, and
+/// minLength/maxLength measure the length. Used by FormControl for
+/// live errors; hosts can call it directly for submit-time
+/// validation — there is no built-in submit gate.
 String? validateRules(Object? rules, Object? value) {
   if (rules is! Map) return null;
   bool isEmptyValue(Object? v) =>
@@ -93,20 +95,25 @@ String? validateRules(Object? rules, Object? value) {
       return 'Enter a valid URL.';
     }
   }
-  if (rules['numeric'] == true && asNum(value) == null) {
+  // Rules are written for one value, so a list of numbers (a
+  // Slider value) checks each number and reports the first that
+  // fails (React #1897); anything else reads as a single number.
+  final numbers =
+      value is List && value.isNotEmpty && value.every((e) => e is num)
+          ? value.cast<num>()
+          : null;
+  if (rules['numeric'] == true && numbers == null && asNum(value) == null) {
     return 'Enter a number.';
   }
   final min = rules['min'];
-  if (min is num) {
-    final n = asNum(value);
-    if (n == null) return 'Enter a number.';
-    if (n < min) return 'Must be at least $min.';
-  }
   final max = rules['max'];
-  if (max is num) {
-    final n = asNum(value);
-    if (n == null) return 'Enter a number.';
-    if (n > max) return 'Must be at most $max.';
+  if (min is num || max is num) {
+    final List<num?> candidates = numbers ?? [asNum(value)];
+    for (final n in candidates) {
+      if (n == null) return 'Enter a number.';
+      if (min is num && n < min) return 'Must be at least $min.';
+      if (max is num && n > max) return 'Must be at most $max.';
+    }
   }
   final minLength = rules['minLength'];
   if (minLength is num && asLength(value) < minLength) {

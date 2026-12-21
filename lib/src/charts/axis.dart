@@ -85,6 +85,32 @@ YDomain niceDomain(double dataMin, double dataMax, double plotSize,
   return (min: lo, max: hi);
 }
 
+/// Stack-group bounds (React #1956): per category and bar slot,
+/// positives stack up and negatives stack down within the slot,
+/// so the domain covers the tallest slot stack, not the sum of
+/// every series. A missing value adds nothing.
+({double min, double max}) slotMinMax(
+    List<List<double?>> all, List<List<int>> slots, int n) {
+  var lo = 0.0, hi = 0.0;
+  for (var ci = 0; ci < n; ci++) {
+    for (final slot in slots) {
+      var pos = 0.0, neg = 0.0;
+      for (final si in slot) {
+        final v = ci < all[si].length ? all[si][ci] : null;
+        if (v == null) continue;
+        if (v >= 0) {
+          pos += v;
+        } else {
+          neg += v;
+        }
+      }
+      lo = math.min(lo, neg);
+      hi = math.max(hi, pos);
+    }
+  }
+  return (min: lo, max: hi);
+}
+
 /// Axis tick labels, React's numberTickFormatter: K/M/B/T
 /// abbreviation at 1e3/1e6/1e9/1e12 (1 decimal below 10 units,
 /// none at 10 and above), plain integers below 1000, and 2
@@ -107,14 +133,44 @@ String formatAxisTick(double value) {
   return value.toStringAsFixed(0);
 }
 
+/// Gap-aware axis tick formatter (React #1948): the decimals come
+/// from the spacing between the first two ticks, so small-decimal
+/// axes stop repeating labels (0.005, 0.010, 0.015 instead of
+/// 0.01, 0.01, 0.02). Zero and magnitudes at or above 1000 keep
+/// the compact [formatAxisTick] form; a tick set with no usable
+/// gap (fewer than two ticks, or a zero/non-finite gap) falls
+/// back to it entirely.
+String Function(double) axisTickFormatter(List<double> ticks) {
+  if (ticks.length < 2) return formatAxisTick;
+  final first = ticks[0];
+  final second = ticks[1];
+  final gap = (second - first).abs();
+  if (!gap.isFinite || gap == 0) return formatAxisTick;
+  // Account for rounding in the subtraction, e.g. 0.3 - 0.2 is
+  // just below 0.1 (Number.EPSILON in React).
+  final roundingError =
+      math.max(first.abs(), second.abs()) * 2.220446049250313e-16;
+  final precision =
+      math.max(0, -((math.log(gap + roundingError) / math.ln10).floor()));
+  return (value) {
+    if (value == 0 || value.abs() >= 1000) return formatAxisTick(value);
+    // Dart caps toStringAsFixed at 20 fraction digits (JS allows
+    // 100); gaps that fine keep the plain string form.
+    return precision <= 20
+        ? value.toStringAsFixed(precision)
+        : value.toString();
+  };
+}
+
 /// Left width reserved for Y tick labels: the widest label plus a
 /// gap, measured with the same style the painter uses.
 double axisWidthForTicks(List<double> ticks) {
   if (ticks.isEmpty) return 0;
+  final format = axisTickFormatter(ticks);
   var w = 0.0;
   for (final t in ticks) {
     final tp = TextPainter(
-        text: TextSpan(text: formatAxisTick(t), style: _axisStyle),
+        text: TextSpan(text: format(t), style: _axisStyle),
         textDirection: TextDirection.ltr)
       ..layout();
     w = math.max(w, tp.width);
@@ -145,11 +201,12 @@ void _paintAxisTicks(
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1;
   canvas.drawLine(Offset(axisW, 0), Offset(axisW, plotH), axisPaint);
+  final format = axisTickFormatter(domain.ticks);
   for (final t in domain.ticks) {
     final y = yForValue(t, domain, plotH);
     canvas.drawLine(Offset(axisW, y), Offset(axisW + plotW, y), gridPaint);
     final tp = TextPainter(
-        text: TextSpan(text: formatAxisTick(t), style: _axisLabelStyle(colors)),
+        text: TextSpan(text: format(t), style: _axisLabelStyle(colors)),
         textDirection: TextDirection.ltr)
       ..layout();
     tp.paint(canvas, Offset(axisW - 4 - tp.width, y - tp.height / 2));
@@ -158,7 +215,10 @@ void _paintAxisTicks(
 
 /// Bottom value axis (horizontal bars, scatter X): vertical
 /// gridlines plus labels in the strip below the plot.
-/// [barX] is the plot's left edge, [barW] its width.
+/// [barX] is the plot's left edge, [barW] its width. The first
+/// and last labels edge-align to the plot edges instead of
+/// centering on their ticks, so they never overflow the card
+/// (React's layoutNumericXTicks edge alignment, #1948).
 void _paintValueTicksBottom(
     Canvas canvas, YDomain domain, double barX, double barW, double plotH,
     {ChartColors colors = const ChartColors()}) {
@@ -168,11 +228,14 @@ void _paintValueTicksBottom(
     ..strokeWidth = 1;
   double xOf(double v) =>
       barX + barW * (v - domain.min) / (domain.max - domain.min);
-  for (final t in domain.ticks) {
+  final format = axisTickFormatter(domain.ticks);
+  for (var i = 0; i < domain.ticks.length; i++) {
+    final t = domain.ticks[i];
     final x = xOf(t);
     canvas.drawLine(Offset(x, 0), Offset(x, plotH), gridPaint);
-    _paintWrappedLabel(canvas, formatAxisTick(t), x, plotH, 60, 1,
-        colors: colors);
+    final anchor = i == 0 ? 0.0 : (i == domain.ticks.length - 1 ? 1.0 : 0.5);
+    _paintWrappedLabel(canvas, format(t), x, plotH, 60, 1,
+        colors: colors, anchor: anchor);
   }
 }
 
@@ -186,10 +249,11 @@ void _paintYAxis(Canvas canvas, YDomain domain, double axisW, double plotH,
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1;
   canvas.drawLine(Offset(axisW, 0), Offset(axisW, plotH), axisPaint);
+  final format = axisTickFormatter(domain.ticks);
   for (final t in domain.ticks) {
     final y = yForValue(t, domain, plotH);
     final tp = TextPainter(
-        text: TextSpan(text: formatAxisTick(t), style: _axisLabelStyle(colors)),
+        text: TextSpan(text: format(t), style: _axisLabelStyle(colors)),
         textDirection: TextDirection.ltr)
       ..layout();
     tp.paint(canvas, Offset(axisW - 4 - tp.width, y - tp.height / 2));
@@ -323,7 +387,8 @@ CartesianLayout cartesianLayout(
     required Size viewport,
     String density = 'default',
     bool condensed = false,
-    String? tickVariant}) {
+    String? tickVariant,
+    List<List<int>>? slots}) {
   final variant = _resolveTickVariant(
       condensed: condensed,
       tickVariant: tickVariant,
@@ -334,7 +399,8 @@ CartesianLayout cartesianLayout(
         all: all,
         stacked: stacked,
         viewport: viewport,
-        variant: variant);
+        variant: variant,
+        slots: slots);
   }
   // The buttons take a row below the plot, so a scrolling chart
   // gets a second pass with the reduced height. A smaller height
@@ -347,7 +413,8 @@ CartesianLayout cartesianLayout(
       viewport: viewport,
       buttonsH: 0,
       base: _densitySlot(density),
-      variant: variant);
+      variant: variant,
+      slots: slots);
   if (layout.needsScroll) {
     layout = _cartesianLayoutPass(
         categories: categories,
@@ -356,7 +423,8 @@ CartesianLayout cartesianLayout(
         viewport: viewport,
         buttonsH: 36,
         base: _densitySlot(density),
-        variant: variant);
+        variant: variant,
+        slots: slots);
   }
   return layout;
 }
@@ -369,10 +437,15 @@ CartesianLayout _condensedLayoutPass(
     required List<List<double?>> all,
     required bool stacked,
     required Size viewport,
-    required String variant}) {
+    required String variant,
+    List<List<int>>? slots}) {
   final n = categories.length;
   final chartH = viewport.height;
-  final mm = stacked ? stackedMinMax(all, n) : minMaxOf(all);
+  final mm = stacked
+      ? stackedMinMax(all, n)
+      : slots != null
+          ? slotMinMax(all, slots, n)
+          : minMaxOf(all);
   final lineHeight = _labelLineHeight();
   final singleLineH = _singleLineBand();
   final cap = math.max(singleLineH, (chartH * 0.5).floorToDouble());
@@ -464,10 +537,15 @@ CartesianLayout _cartesianLayoutPass(
     required Size viewport,
     required double buttonsH,
     required double base,
-    required String variant}) {
+    required String variant,
+    List<List<int>>? slots}) {
   final n = categories.length;
   final chartH = math.max(0.0, viewport.height - buttonsH);
-  final mm = stacked ? stackedMinMax(all, n) : minMaxOf(all);
+  final mm = stacked
+      ? stackedMinMax(all, n)
+      : slots != null
+          ? slotMinMax(all, slots, n)
+          : minMaxOf(all);
   final lineHeight = _labelLineHeight();
   final singleLineH = _singleLineBand();
   final cap = math.max(singleLineH, (chartH * 0.5).floorToDouble());

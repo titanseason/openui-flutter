@@ -400,19 +400,21 @@ void _drawBarTop(Canvas canvas, Rect rect, Paint paint,
   canvas.drawRRect(corners, paint);
 }
 
-/// A bottom-axis label, centered on [centerX] and top-aligned
+/// A bottom-axis label, anchored on [centerX] and top-aligned
 /// 4px below the plot (React's X_AXIS_TOP_GAP), wrapped to at
-/// most [maxLines] lines with an ellipsis.
+/// most [maxLines] lines with an ellipsis. [anchor] is the
+/// fraction of the label width left of [centerX]: 0.5 centers
+/// it, 0 left-aligns it at [centerX], 1 right-aligns it there.
 void _paintWrappedLabel(Canvas canvas, String text, double centerX,
     double areaTop, double maxWidth, int maxLines,
-    {ChartColors colors = const ChartColors()}) {
+    {ChartColors colors = const ChartColors(), double anchor = 0.5}) {
   final tp = TextPainter(
       text: TextSpan(text: text, style: _axisLabelStyle(colors)),
       textDirection: TextDirection.ltr,
       maxLines: maxLines,
       ellipsis: '…')
     ..layout(maxWidth: maxWidth);
-  tp.paint(canvas, Offset(centerX - tp.width / 2, areaTop + 4));
+  tp.paint(canvas, Offset(centerX - anchor * tp.width, areaTop + 4));
 }
 
 /// A condensed angled label: end-anchored at the tick, rotated

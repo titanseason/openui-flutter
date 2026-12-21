@@ -379,7 +379,7 @@ s = Series("Sales", [30, 50, 20])
             child: OpenUIRenderer(
               library: openUIStandardLibrary(),
               response: '''
-root = BarChart(["A very long category label here", "Another long category name"], [s], "grouped", null, null, 220, "default", true, "angled")
+root = BarChart(["A very long category label here", "Another long category name"], [s], "grouped", null, null, 220, null, "default", true, "angled")
 s = Series("Sales", [22, 24])
 ''',
             ),

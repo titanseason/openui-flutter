@@ -16,6 +16,7 @@ class BarChartWidget extends StatefulWidget {
       this.showLegend = true,
       this.horizontal = false,
       this.stacked = false,
+      this.stackGroups,
       this.density = 'default',
       this.condensed = false,
       this.tickVariant,
@@ -29,6 +30,9 @@ class BarChartWidget extends StatefulWidget {
   final bool showLegend;
   final bool horizontal;
   final bool stacked;
+  // React #1956: series category -> stack id. Grouped vertical
+  // charts only; ignored when stacked or horizontal, as in React.
+  final Map<String, String>? stackGroups;
   // React's density (scroll mode only), condensed (fit mode),
   // tickVariant (singleLine/multiLine/angled; angled is
   // condensed-only). Inert for horizontal bars, as in React's
@@ -69,6 +73,11 @@ class _BarChartWidgetState extends State<BarChartWidget>
     }
 
     if (widget.horizontal) return _buildHorizontal(all, tooltipFor);
+    // Stack groups apply to grouped vertical bars only (React
+    // #1956); the stacked variant ignores them.
+    final slots = barSlots(
+        [for (final s in widget.series) s.stringOf('category')],
+        widget.stacked ? null : widget.stackGroups);
     return _chartBox(
       colors: widget.colors,
       height: widget.height,
@@ -82,7 +91,10 @@ class _BarChartWidgetState extends State<BarChartWidget>
               viewport: viewport,
               density: widget.density,
               condensed: widget.condensed,
-              tickVariant: widget.tickVariant);
+              tickVariant: widget.tickVariant,
+              slots: (!widget.stacked && widget.stackGroups != null)
+                  ? slots
+                  : null);
           final chartH = layout.plotH + layout.labelH;
           // Hover positions arrive in row coordinates (axis + plot
           // viewport); the plot painter works in content
@@ -125,6 +137,7 @@ class _BarChartWidgetState extends State<BarChartWidget>
                               palette: widget.palette,
                               stacked: widget.stacked,
                               layout: layout,
+                              slots: slots,
                               hidden: hidden,
                               hoverPos: toContent(hoverPos),
                               colors: widget.colors)),

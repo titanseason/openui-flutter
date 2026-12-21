@@ -70,6 +70,211 @@ void main() {
     );
   });
 
+  test('barSlots groups series by stack id (React #1956)', () {
+    expect(barSlots(['A', 'B', 'C']), [
+      [0],
+      [1],
+      [2]
+    ]);
+    // Same id shares a slot at the first member's position;
+    // unmapped series stay standalone beside the stack.
+    expect(barSlots(['A', 'B', 'C', 'D'], {'A': 'g', 'C': 'g', 'D': 'h'}), [
+      [0, 2],
+      [1],
+      [3]
+    ]);
+    // Unknown names in the map are inert.
+    expect(barSlots(['A'], {'Z': 'g'}), [
+      [0]
+    ]);
+  });
+
+  test('slotMinMax covers the tallest slot stack, by sign', () {
+    const all = [
+      [10.0, -4.0],
+      [20.0, 6.0],
+      [5.0, -9.0]
+    ];
+    // Slot [0,1] stacks to 30 / 2; slot [2] stands at 5 / -9.
+    expect(
+        slotMinMax(
+            all,
+            const [
+              [0, 1],
+              [2]
+            ],
+            2),
+        (min: -9.0, max: 30.0));
+    // Missing values add nothing to a slot.
+    expect(
+        slotMinMax(const [
+          [10.0, null],
+          [null, 5.0]
+        ], const [
+          [0, 1]
+        ], 2),
+        (min: 0.0, max: 10.0));
+  });
+
+  test('cartesianLayout domain follows slot stacks when slots given', () {
+    const all = [
+      [10.0],
+      [20.0],
+      [5.0]
+    ];
+    final grouped = cartesianLayout(
+        categories: const ['A'],
+        all: all,
+        stacked: false,
+        viewport: const Size(300, 220));
+    expect(grouped.domain.max, lessThan(30));
+    final slotted = cartesianLayout(
+        categories: const ['A'],
+        all: all,
+        stacked: false,
+        viewport: const Size(300, 220),
+        slots: const [
+          [0, 1],
+          [2]
+        ]);
+    expect(slotted.domain.max, greaterThanOrEqualTo(30));
+  });
+
+  testWidgets('BarChart stackGroups renders from Lang, null variant grouped',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OpenUIRenderer(
+            library: openUIStandardLibrary(),
+            response:
+                'root = BarChart(["A", "B"], [Series("S1", [10, 20]), Series("S2", [5, -5]), Series("S3", [7, 7])], null, null, null, null, {"S1": "g", "S2": "g"})',
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BarChartWidget), findsOneWidget);
+  });
+
+  testWidgets('stackGroups slot paints sign-stacked segments (React #1956)',
+      (tester) async {
+    ElementNode series(String name, List<Object?> values) =>
+        ElementNode('Series', {'category': name, 'values': values}, '');
+    // One distinct colour per series so segment draws identify
+    // their series.
+    const palette = [
+      Color(0xFF100000),
+      Color(0xFF200000),
+      Color(0xFF300000),
+      Color(0xFF400000),
+      Color(0xFF500000),
+      Color(0xFF600000),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: BarChartWidget(
+              categories: const ['A', 'B'],
+              series: [
+                series('S1', [10, null]),
+                series('S2', [-4, null]),
+                series('S3', [5, 3]),
+                series('S4', [-6, null]),
+                series('S5', [null, null]),
+                series('S6', [0, 0]),
+              ],
+              palette: palette,
+              stackGroups: const {
+                'S1': 'g',
+                'S2': 'g',
+                'S3': 'g',
+                'S4': 'g',
+                'S5': 'g',
+                'S6': 'g',
+              },
+              showLegend: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Replay the plot painter onto a recording canvas and read
+    // back the segment draws (gridlines and labels use other
+    // colours and draw calls).
+    final plot = find.byKey(const Key('chart-plot'));
+    final painter = tester.widget<CustomPaint>(plot).painter!;
+    final canvas = TestRecordingCanvas();
+    painter.paint(canvas, tester.getSize(plot));
+    // Paint colours read back with float error, so series are
+    // identified by ARGB value, not Color equality.
+    final paletteArgb = [for (final c in palette) c.toARGB32()];
+    final segments = <({int series, Rect rect, RRect? rrect})>[];
+    for (final call in canvas.invocations) {
+      final name = call.invocation.memberName;
+      if (name != #drawRect && name != #drawRRect) {
+        continue;
+      }
+      final paint = call.invocation.positionalArguments[1] as Paint;
+      final si = paletteArgb.indexOf(paint.color.toARGB32());
+      if (si < 0) {
+        continue;
+      }
+      if (name == #drawRRect) {
+        final rrect = call.invocation.positionalArguments[0] as RRect;
+        segments.add((series: si, rect: rrect.outerRect, rrect: rrect));
+      } else {
+        segments.add((
+          series: si,
+          rect: call.invocation.positionalArguments[0] as Rect,
+          rrect: null
+        ));
+      }
+    }
+    // Category A draws S1..S4 in series order; category B draws
+    // only S3. The missing S5 and the zero S6 draw no segment.
+    expect(segments, hasLength(5));
+    expect([for (final s in segments) s.series], [0, 1, 2, 3, 2]);
+    final s1 = segments[0];
+    final s2 = segments[1];
+    final s3 = segments[2];
+    final s4 = segments[3];
+    final s3b = segments[4];
+    // Sign stacking: S1 and S2 meet at the baseline, S3 stacks
+    // on S1, S4 stacks under S2, all in one slot of one width.
+    expect(s1.rect.left, s2.rect.left);
+    expect(s1.rect.left, s3.rect.left);
+    expect(s1.rect.left, s4.rect.left);
+    expect(s1.rect.width, s3.rect.width);
+    expect(s1.rect.bottom, closeTo(s2.rect.top, 0.01));
+    expect(s3.rect.bottom, closeTo(s1.rect.top, 0.01));
+    expect(s4.rect.top, closeTo(s2.rect.bottom, 0.01));
+    // Heights follow the values: 10 over 5, -6 under -4.
+    expect(s1.rect.height, closeTo(2 * s3.rect.height, 0.01));
+    expect(s4.rect.height, closeTo(1.5 * s2.rect.height, 0.01));
+    // Only the far ends are rounded: the topmost positive (S3)
+    // on top, the bottommost negative (S4) at the bottom; the
+    // inner segments are plain rects.
+    expect(s1.rrect, isNull);
+    expect(s2.rrect, isNull);
+    expect(s3.rrect!.tlRadius.x, greaterThan(0));
+    expect(s3.rrect!.blRadius, Radius.zero);
+    expect(s4.rrect!.blRadius.x, greaterThan(0));
+    expect(s4.rrect!.tlRadius, Radius.zero);
+    // Category B is its own slot to the right; its lone positive
+    // segment is the rounded top and sits on the baseline.
+    expect(s3b.rect.left, greaterThan(s1.rect.left));
+    expect(s3b.rect.width, s1.rect.width);
+    expect(s3b.rect.bottom, closeTo(s1.rect.bottom, 0.01));
+    expect(s3b.rect.height, closeTo(0.6 * s3.rect.height, 0.01));
+    expect(s3b.rrect!.tlRadius.x, greaterThan(0));
+    expect(s3b.rrect!.blRadius, Radius.zero);
+  });
+
   test('formatAxisTick abbreviates like React numberTickFormatter', () {
     expect(formatAxisTick(0), '0');
     expect(formatAxisTick(999), '999');
@@ -84,6 +289,24 @@ void main() {
     expect(formatAxisTick(-2500), '-2.5K');
     expect(formatAxisTick(0.6), '0.60');
     expect(formatAxisTick(2.5), '2.50');
+  });
+
+  test('axisTickFormatter derives precision from the tick gap (React #1948)',
+      () {
+    List<String> labels(List<double> ticks) =>
+        ticks.map(axisTickFormatter(ticks)).toList();
+    // Small decimals no longer repeat.
+    expect(labels([0, 0.005, 0.01, 0.015, 0.02]),
+        ['0', '0.005', '0.010', '0.015', '0.020']);
+    expect(labels([-0.5, 0, 0.5, 1]), ['-0.5', '0', '0.5', '1.0']);
+    expect(labels([0.3, 0.2, 0.1]), ['0.3', '0.2', '0.1']);
+    expect(labels([5, 10, 15, 20]), ['5', '10', '15', '20']);
+    // Compact labels for large values are unchanged.
+    expect(labels([2000, 4000, 6000, 8000, 10000]),
+        ['2.0K', '4.0K', '6.0K', '8.0K', '10K']);
+    // No gap to infer precision from: plain formatter.
+    expect(labels([0.125]), ['0.13']);
+    expect(labels(const []), isEmpty);
   });
 
   test('yForValue maps the domain onto the plot', () {

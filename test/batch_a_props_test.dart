@@ -36,6 +36,7 @@ void main() {
       'xLabel',
       'yLabel',
       'height',
+      'stackGroups',
       'density',
       'condensed',
       'tickVariant'

@@ -26,7 +26,7 @@ Future<void> _pump(WidgetTester tester, String program) async {
 void main() {
   testWidgets('condensed chart shows no scroll buttons', (tester) async {
     await _pump(tester,
-        'root = BarChart($_cats, [s], "grouped", null, null, 220, "default", true, "singleLine")\ns = Series("S", $_vals)\n');
+        'root = BarChart($_cats, [s], "grouped", null, null, 220, null, "default", true, "singleLine")\ns = Series("S", $_vals)\n');
     expect(find.widgetWithIcon(IconButton, Icons.chevron_left), findsNothing);
     expect(find.widgetWithIcon(IconButton, Icons.chevron_right), findsNothing);
   });

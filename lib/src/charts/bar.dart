@@ -2,6 +2,30 @@ part of 'charts.dart';
 
 // ---------------- Bar / horizontal bar ----------------
 
+/// Bar slots for grouped mode (React #1956 getBarSlots): series
+/// whose name maps to the same stack id in [stackGroups] share
+/// one slot, placed where the group's first series sits; unmapped
+/// series are their own slot. Returns series indices per slot, in
+/// slot order. With no [stackGroups] every series is its own slot,
+/// which is plain grouped mode.
+List<List<int>> barSlots(List<String> seriesNames,
+    [Map<String, String>? stackGroups]) {
+  final slots = <List<int>>[];
+  final groups = <String, List<int>>{};
+  for (var si = 0; si < seriesNames.length; si++) {
+    final id = stackGroups?[seriesNames[si]];
+    final existing = id == null ? null : groups[id];
+    if (existing != null) {
+      existing.add(si);
+    } else {
+      final slot = [si];
+      slots.add(slot);
+      if (id != null) groups[id] = slot;
+    }
+  }
+  return slots;
+}
+
 /// The fixed Y axis column beside a scrolling plot: axis line plus
 /// right-aligned tick labels. The gridlines live in the plot
 /// painter (they scroll with the content).
@@ -29,6 +53,7 @@ class _BarPlotPainter extends CustomPainter {
       required this.palette,
       required this.stacked,
       required this.layout,
+      required this.slots,
       this.hidden = const {},
       this.hoverPos,
       this.colors = const ChartColors()});
@@ -37,6 +62,9 @@ class _BarPlotPainter extends CustomPainter {
   final List<Color> palette;
   final bool stacked;
   final CartesianLayout layout;
+  // Grouped-mode bar slots (React #1956): series indices sharing
+  // one bar. Ignored when [stacked].
+  final List<List<int>> slots;
   final Set<int> hidden;
   final Offset? hoverPos;
   final ChartColors colors;
@@ -118,32 +146,77 @@ class _BarPlotPainter extends CustomPainter {
           }
         }
       } else {
-        // Hidden series leave no gap: positions pack by visible
-        // index, while colours still use the original series index.
-        final visible = [
-          for (var si = 0; si < m; si++)
-            if (!hidden.contains(si)) si
-        ];
-        final rodW =
-            visible.isEmpty ? 0.0 : math.min(16.0, slot / visible.length);
-        final startX = x0 + (slot - rodW * visible.length) / 2;
-        for (var vi = 0; vi < visible.length; vi++) {
-          final si = visible[vi];
-          final v = ci < all[si].length ? all[si][ci] : null;
-          if (v == null || v == 0) continue;
-          final paint = Paint()..color = _colorAt(palette, si);
-          if (v > 0) {
-            _drawBarTop(
-                canvas,
-                Rect.fromLTWH(startX + vi * rodW, y(v), rodW, baseline - y(v)),
-                paint);
-          } else {
-            _drawBarTop(
-                canvas,
-                Rect.fromLTWH(
-                    startX + vi * rodW, baseline, rodW, y(v) - baseline),
-                paint,
-                flip: true);
+        // Grouped slots (React #1956): series sharing a stack id
+        // share one bar and stack by sign inside it; unmapped
+        // series are their own slot. Hidden series leave no gap:
+        // slots pack by their visible members, while colours still
+        // use the original series index.
+        final visibleSlots = [
+          for (final members in slots)
+            [
+              for (final si in members)
+                if (!hidden.contains(si)) si
+            ]
+        ].where((members) => members.isNotEmpty).toList();
+        final rodW = visibleSlots.isEmpty
+            ? 0.0
+            : math.min(16.0, slot / visibleSlots.length);
+        final startX = x0 + (slot - rodW * visibleSlots.length) / 2;
+        for (var vi = 0; vi < visibleSlots.length; vi++) {
+          final members = visibleSlots[vi];
+          final cx = startX + vi * rodW;
+          if (members.length == 1) {
+            final si = members.single;
+            final v = ci < all[si].length ? all[si][ci] : null;
+            if (v == null || v == 0) continue;
+            final paint = Paint()..color = _colorAt(palette, si);
+            if (v > 0) {
+              _drawBarTop(canvas,
+                  Rect.fromLTWH(cx, y(v), rodW, baseline - y(v)), paint);
+            } else {
+              _drawBarTop(canvas,
+                  Rect.fromLTWH(cx, baseline, rodW, y(v) - baseline), paint,
+                  flip: true);
+            }
+            continue;
+          }
+          // A shared slot stacks like the stacked variant, scoped
+          // to the slot: positives up, negatives down, only the
+          // far ends rounded. Missing and zero values draw no
+          // segment (React getBarSegments).
+          var topSi = -1;
+          var botSi = -1;
+          for (final si in members) {
+            final vv = ci < all[si].length ? all[si][ci] : null;
+            if (vv == null) continue;
+            if (vv > 0) topSi = si;
+            if (vv < 0) botSi = si;
+          }
+          var runUp = 0.0;
+          var runDown = 0.0;
+          for (final si in members) {
+            final v = ci < all[si].length ? all[si][ci] : null;
+            if (v == null || v == 0) continue;
+            final paint = Paint()..color = _colorAt(palette, si);
+            if (v > 0) {
+              final rect = Rect.fromLTWH(
+                  cx, y(runUp + v), rodW, y(runUp) - y(runUp + v));
+              if (si == topSi) {
+                _drawBarTop(canvas, rect, paint);
+              } else {
+                canvas.drawRect(rect, paint);
+              }
+              runUp += v;
+            } else {
+              final rect = Rect.fromLTWH(
+                  cx, y(runDown), rodW, y(runDown + v) - y(runDown));
+              if (si == botSi) {
+                _drawBarTop(canvas, rect, paint, flip: true);
+              } else {
+                canvas.drawRect(rect, paint);
+              }
+              runDown += v;
+            }
           }
         }
       }
@@ -294,7 +367,9 @@ class _HBarPlotPainter extends CustomPainter {
 }
 
 /// The fixed bottom value-axis strip for horizontal bars: tick
-/// labels only (the gridlines scroll with the rows).
+/// labels only (the gridlines scroll with the rows). First and
+/// last labels edge-align to the plot edges, as in
+/// [_paintValueTicksBottom], so they never overflow the card.
 class _HBarAxisPainter extends CustomPainter {
   _HBarAxisPainter({required this.layout, this.colors = const ChartColors()});
   final HBarLayout layout;
@@ -305,9 +380,12 @@ class _HBarAxisPainter extends CustomPainter {
     double x(double v) =>
         layout.barX +
         layout.barW * (v - domain.min) / (domain.max - domain.min);
-    for (final t in domain.ticks) {
-      _paintWrappedLabel(canvas, formatAxisTick(t), x(t), 0, 60, 1,
-          colors: colors);
+    final format = axisTickFormatter(domain.ticks);
+    for (var i = 0; i < domain.ticks.length; i++) {
+      final anchor = i == 0 ? 0.0 : (i == domain.ticks.length - 1 ? 1.0 : 0.5);
+      _paintWrappedLabel(
+          canvas, format(domain.ticks[i]), x(domain.ticks[i]), 0, 60, 1,
+          colors: colors, anchor: anchor);
     }
   }
 

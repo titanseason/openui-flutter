@@ -1466,6 +1466,20 @@ Widget _buildTable(
   );
 }
 
+/// BarChart stackGroups prop (React #1956): an object mapping
+/// series category to a stack id. Non-object values and
+/// non-string ids are dropped; an empty result reads as absent.
+Map<String, String>? _stackGroupsOf(Object? value) {
+  if (value is! Map) return null;
+  final out = <String, String>{};
+  for (final e in value.entries) {
+    if (e.key is String && e.value is String) {
+      out[e.key as String] = e.value as String;
+    }
+  }
+  return out.isEmpty ? null : out;
+}
+
 Widget _buildBarChart(
     BuildContext context, ElementNode node, RendererContext ctx) {
   return _ChartWidget(
@@ -1475,6 +1489,7 @@ Widget _buildBarChart(
       palette: ctx.theme.chartPalette,
       colors: ctx.chartColors,
       stacked: node.stringOf('variant') == 'stacked',
+      stackGroups: _stackGroupsOf(node.props['stackGroups']),
       xLabel: node.props['xLabel'] is String ? node.stringOf('xLabel') : null,
       yLabel: node.props['yLabel'] is String ? node.stringOf('yLabel') : null,
       height: node.props['height'] is num
@@ -3620,6 +3635,7 @@ class _ChartWidget extends StatelessWidget {
       required this.series,
       this.palette = _palette,
       this.stacked = false,
+      this.stackGroups,
       this.curve,
       this.xLabel,
       this.yLabel,
@@ -3634,6 +3650,7 @@ class _ChartWidget extends StatelessWidget {
   final List<Color> palette;
   final ChartColors colors;
   final bool stacked;
+  final Map<String, String>? stackGroups;
   final String? curve;
   final String? xLabel;
   final String? yLabel;
@@ -3651,6 +3668,7 @@ class _ChartWidget extends StatelessWidget {
             series: series,
             palette: palette,
             stacked: stacked,
+            stackGroups: stackGroups,
             height: height ?? 220,
             density: density,
             condensed: condensed,

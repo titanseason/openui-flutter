@@ -41,6 +41,14 @@ void main() {
       // Lists apply min/max to the first element (e.g. Slider values).
       expect(validateRules({'min': 10}, [15]), isNull);
       expect(validateRules({'min': 10}, [5]), isNotNull);
+      // A list of numbers checks each number, first failure wins
+      // (React #1897: a range whose upper number breaks max).
+      expect(validateRules({'numeric': true}, [40]), isNull);
+      expect(validateRules({'max': 50}, [20, 80]), 'Must be at most 50.');
+      expect(validateRules({'max': 100}, [20, 80]), isNull);
+      expect(validateRules({'min': 10}, [20, 5]), 'Must be at least 10.');
+      expect(validateRules({'min': 10, 'max': 50}, [20, 80]),
+          'Must be at most 50.');
     });
 
     test('minLength, maxLength and pattern', () {
