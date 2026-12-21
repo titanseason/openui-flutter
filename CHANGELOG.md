@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.20.4
+
+Ports the general-library changes from React `@openuidev/react-ui`
+0.20.4-0.20.7:
+
+- Axis tick labels derive their decimal precision from the tick
+  gap, so small decimal domains no longer repeat labels
+  (0.005, 0.010, 0.015 instead of 0.01, 0.01, 0.02). Numeric X
+  edge labels are edge-aligned instead of centered, so they no
+  longer overflow the plot.
+- `BarChart` gains `stackGroups` (React #1956): a record mapping
+  series names to group ids; series sharing a group stack in one
+  slot, unmapped series stay standalone. Vertical grouped charts
+  only — stacked and horizontal charts ignore it, as in React.
+  Note the prop order: `stackGroups` is the 7th positional prop,
+  matching React's schema, so this package's Flutter-only
+  extension props `density`/`condensed`/`tickVariant` move from
+  positions 7/8/9 to 8/9/10. Programs passing those positionally
+  must shift them (named props are unaffected).
+- Slider validation checks every number of a list value against
+  numeric/min/max rules and reports the first failure (React
+  #1897), instead of reading only the first element.
+
 ## 0.20.3
 
 - Formatting pass for the pub.dev score: the whole repo is now
